@@ -18,7 +18,7 @@ settings <- yaml::read_yaml("settings/scenarios.yaml")
 tar_source()
 
 ## SDMs ----
-store_sdm <- tars$envPIA$final$store# boundary 1
+store_sdm <- tars$envPIA$final$store # boundary 1
 
 sdm_tables <- list(
   usg = tar_read(final, store = store_sdm),
@@ -27,18 +27,21 @@ sdm_tables <- list(
 ) # the tibbles are tracked, but the SDM tiffs are not
 
 sdm_meta <- prep_sdm_meta(sdm_tables)
-keep_use <- NULL    # whether to filter out epbc and assoc
+# dplyr::count(sdm_meta, region, use) # what does `use` hold?
+keep_use <- NULL # whether to filter out epbc and assoc (those don't have an sdm)
 
 ## Coin results ----
-results_names <- c(animal = "results_animal", plant = "results_plant")
+results_names <- c(animal = "results_all_animal", plant = "results_all_plant")
+
+# results_all_* hold every scenario x variant, so keep only the baseline here.
+# This also keeps the global object small (targets hashes it on every run).
+vuln_results <- purrr::map(results_names,
+                           \(nm) targets::tar_read_raw(nm, store = tars$coin_build$store)) |>
+  dplyr::bind_rows() |>
+  dplyr::filter(variant == "baseline")
 
 ## Output directory ----
 out_dir  <- fs::path(tars$mapsdm$store, "../riskmap_tiff")
-
-## upstream objects, read across stores (same pattern as coin_p / coin_a) ##
-vuln_results <- purrr::map(results_names, 
-                           \(nm) tar_read_raw(nm, store = tars$coin_build$store)) |>
-  dplyr::bind_rows()
 
 ## one row per scenario x group x region ##
 grid <- purrr::imap(settings$scenarios, \(by_group, scn) {
@@ -47,8 +50,10 @@ grid <- purrr::imap(settings$scenarios, \(by_group, scn) {
   dplyr::bind_rows() |>
   tidyr::crossing(region = names(sdm_tables))
 
-# first run: test on one coin and a handful of species
-grid <- dplyr::filter(grid, scenario == "wind", group == "animal")
+# test run: test on one coin and a handful of species
+# grid <- dplyr::filter(grid, scenario == "wind", group == "animal")
+
+# ---------------------------------------------
 
 tar_plan(
   

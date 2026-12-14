@@ -125,7 +125,7 @@ tar_plan(
         iMeta = x$iMeta, iData = x$iData,
         branch_root = "specialisation", new_parent = "pollution", suffix = "_po"
       ))() |> 
-      remove_branch("iucn_epbc") |> 
+      #remove_branch("iucn_epbc") |> 
       remove_units(rd_plant)
   ),
   
@@ -143,7 +143,7 @@ tar_plan(
         iMeta = x$iMeta, iData = x$iData,
         branch_root = "ubag_tolerance", new_parent = "pollution", suffix = "_po"
       ))() |> 
-      remove_branch("iucn_epbc") |> 
+      #remove_branch("iucn_epbc") |> 
       collapse_to_any("irreplace_feature") |>
       remove_units(rd_animal)
   )

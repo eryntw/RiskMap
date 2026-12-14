@@ -6,8 +6,7 @@ envFunc::check_packages(yaml::read_yaml("settings/packages.yaml") |>
                           unlist() |> 
                           unname() |> 
                           unique(), 
-                        update_env = TRUE
-)
+                        update_env = TRUE)
 
 # tars --------
 
