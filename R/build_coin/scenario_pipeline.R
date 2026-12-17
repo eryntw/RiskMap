@@ -79,7 +79,12 @@ aggregate_scenario <- function(coin_norm, settings, group) {
 # leave-one-out ones) have no overrides.
 effective_settings <- function(settings, group, variant) {
   v <- settings$variants[[variant]]
-  s <- settings
+  
+  # keep only what apply_scenario(), normalise_scenario() and
+  # aggregate_scenario() use, so editing the variants block does not
+  # change this object (and so does not rebuild the baseline)
+  s <- settings[c("scenarios", "normalisation", "aggregation")]
+  
   if (!is.null(v$normalisation)) {
     s$normalisation <- utils::modifyList(s$normalisation, v$normalisation)
   }
@@ -88,4 +93,17 @@ effective_settings <- function(settings, group, variant) {
   }
   s$equal_weights <- identical(v$weights, "equal")
   s
+}
+
+## run_variant ##
+# The whole pipeline for one variant in a single target: only the results
+# table is stored, not the intermediate coins.
+run_variant <- function(base, settings, scenario, group, variant, extra_drop) {
+  eff     <- effective_settings(settings, group, variant)
+  inputs  <- apply_scenario(base, eff, scenario, group, extra_drop)
+  trans   <- flag_log_transform(inputs$iData)
+  treated <- build_treated_coin(inputs, trans)
+  norm    <- normalise_scenario(treated, eff)
+  agg     <- aggregate_scenario(norm, eff, group)
+  scenario_results(agg, inputs, scenario, group, variant = variant)
 }

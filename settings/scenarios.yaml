@@ -1,14 +1,36 @@
-# Base coin inputs for each species group (objects read at the top of coin_build.R)
+# =============================================================================
+# scenarios.yaml
+# Settings for 020_coin_build.R (coin building and sensitivity) and 030_mapsdm.R
+#
+# 1. inputs          base input objects per species group
+# 2. normalisation   how indicators are scaled
+# 3. aggregation     how indicators are combined
+# 4. scenarios       development types: dropped stressors and weights
+# 5. sensitivity     size of the priority list, variants, leave-one-out
+# 6. maps            which variants are mapped in 030_mapsdm.R
+# =============================================================================
+
+
+# 1. INPUTS ------------------------------------------------------------------
+# Base coin inputs per species group: names of objects read at the top of
+# 020_coin_build.R. Variants can override these (see variants: impute).
 inputs:
   animal: coin_a
   plant:  coin_p
 
+
+# 2. NORMALISATION -----------------------------------------------------------
+# Min-max scaling onto `range`. The lower bound must be above 0 so that
+# geometric means work.
 normalisation:
   f_n: n_minmax
-  range: [1, 100]          # above 0 so geometric means work
+  range: [0.1, 100]
 
-# One f_ag per aggregation level (bottom up), or a single value for all levels.
-# The vector length must equal (number of levels - 1) for that group's tree.
+
+# 3. AGGREGATION -------------------------------------------------------------
+# f_ag: one function for all levels, or a vector with one per level (bottom up;
+#       its length must equal the number of levels - 1 for that group's tree).
+# dat_thresh: minimum share of known children for a group to get a score.
 aggregation:
   animal:
     f_ag: a_gmean
@@ -17,14 +39,23 @@ aggregation:
     f_ag: a_gmean
     dat_thresh: 0.5
 
+
+# 4. SCENARIOS ---------------------------------------------------------------
+# One block per development type and species group.
+#   drop:    stressor branches that do not apply (removed from the tree)
+#   weights: only stressors that differ from 1; unlisted siblings stay at 1.
+#            Weights are relative among siblings. Do not list dropped stressors.
+# YAML note: always put a space after the colon (pollution: 2, not pollution:2).
 scenarios:
+
   wind:
     animal:
       drop: [pv, pollution]
-      weights: {habconvert: 2, turbine: 2} # other stays 1
+      weights: {habconvert: 2, turbine: 2}
     plant:
       drop: [pollution]
       weights: {}
+
   solar:
     animal:
       drop: [turbine, pollution]
@@ -32,10 +63,62 @@ scenarios:
     plant:
       drop: [pollution]
       weights: {}
+
   mine:
     animal:
       drop: [pv, turbine, habconvert]
-      weights: {vegclear: 2, pollution:2}
+      weights: {vegclear: 2, pollution: 2}
     plant:
       drop: []
       weights: {vegclear: 2, iasplant: 2}
+
+
+# 5. SENSITIVITY -------------------------------------------------------------
+sensitivity:
+  top_n: 20            # size of the "priority list" used in the summaries
+
+# Variants override parts of the baseline settings; anything not listed stays as
+# in the baseline. `baseline` is required. Choose which ones to run with
+# `variants_now` in 020_coin_build.R. Add `groups: [animal]` to a variant to
+# restrict it to one species group.
+variants:
+
+  baseline: {}                         # the reference run (required)
+
+  # --- aggregation method
+  agg_arithmetic:                      # arithmetic mean at all levels
+    aggregation: {f_ag: a_amean}
+  agg_geometric:                       # geometric mean at all levels
+    aggregation: {f_ag: a_gmean}       # (same as baseline while baseline is a_gmean)
+
+  # --- normalisation floor
+  floor_10:                            # raises the floor; matters for geometric means only
+    normalisation: {range: [10, 100]}
+
+  # --- unknown (NA) data
+  dat_thresh_0:                        # any known child gives a score
+    aggregation: {dat_thresh: 0}
+  dat_thresh_067:
+    aggregation: {dat_thresh: 0.67}
+  dat_thresh_1:                        # complete cases only
+    aggregation: {dat_thresh: 1}
+
+  # --- weights
+  equal_weights:                       # ignore the scenario weights
+    weights: equal
+
+  # --- input data
+  impute:                              # use the imputed trait inputs
+    inputs: {plant: coin_p_imp, animal: coin_a_imp}
+
+# Leave-one-stressor-out: one extra variant per stressor under `parent`, per
+# scenario and group (run them with run_loo <- TRUE in 020_coin_build.R).
+# This is a top-level block, NOT a variant, so keep it out of `variants:`.
+leave_one_out:
+  parent: exposure
+
+
+# 6. MAPS --------------------------------------------------------------------
+# Variants mapped in 030_mapsdm.R (names from `variants:` above).
+maps:
+  variants: [baseline, impute]

@@ -5,10 +5,12 @@
 match_scores_to_sdms <- function(results, sdm_meta, score_col = "score_vuln",
                                  keep_use = NULL) {
   
-  ## Step 1: baseline run only (once sensitivity variants exist) ##
-  if ("variant" %in% names(results)) {
-    results <- dplyr::filter(results, variant == "baseline")
-  }
+  ## Step 1: one SDM file per species and region ##
+  # `results` must hold a single variant: match_by_variant() filters it first
+  stopifnot("match_scores_to_sdms() expects one variant at a time" =
+              !"variant" %in% names(results) || dplyr::n_distinct(results$variant) == 1)
+  
+  sdm <- unique_sdm(sdm_meta, keep_use)
   
   ## Step 2: one SDM file per species and region ##
   sdm <- unique_sdm(sdm_meta, keep_use)
