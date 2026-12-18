@@ -87,9 +87,9 @@ variants:
 
   # --- aggregation method
   agg_arithmetic:                      # arithmetic mean at all levels
-    aggregation: {f_ag: a_amean}
-  agg_geometric:                       # geometric mean at all levels
-    aggregation: {f_ag: a_gmean}       # (same as baseline while baseline is a_gmean)
+    aggregation: {f_ag: a_amean}       # fully compensatory
+  agg_geometric:                       # harmonic mean at all levels
+    aggregation: {f_ag: a_hmean}       # least compensatory
 
   # --- normalisation floor
   floor_10:                            # raises the floor; matters for geometric means only
@@ -122,3 +122,12 @@ leave_one_out:
 # Variants mapped in 030_mapsdm.R (names from `variants:` above).
 maps:
   variants: [baseline, impute]
+  
+# 7. ZONING ------------------------------------------------------------------
+# Thresholds come from the reference species.
+# Scenarios are taken from the scenarios block.
+zoning:
+  groups: [animal, plant]
+  regions: [usg, bp]
+  map_pattern: "^vuln_{scenario}_{group}_{region}\\.tif$"   # 030 file names
+  out_dir: output/zone

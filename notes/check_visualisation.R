@@ -1,3 +1,5 @@
+## Missing species/scores/sdm ----
+
 # 1. How many species are in the coins vs pressure?
 dplyr::n_distinct(vuln_results$uCode)
 dplyr::count(vuln_results, group)            # adjust if the column differs
@@ -23,7 +25,7 @@ pressure |>
   dplyr::filter(clean_taxon(sa_taxa) %in% no_sdm$taxon) |>
   dplyr::count(has_path = !is.na(path), has_sdm_area = !is.na(sdm_area))
 
-# ----
+# Examine the vuln maps ----
 
 tif_files <- list.files(
   path = fs::path(tars$mapsdm$store, "../riskmap_tiff_epbc"),
@@ -39,7 +41,7 @@ plots <- purrr::imap(r_list, ~ plot_vuln(.x, title = paste("Vulnerability:", .y)
 patchwork::wrap_plots(plots[1:4], ncol = 2, guides = "collect") &
   ggplot2::theme(legend.position = "bottom")
 
-#----
+# Debug and trace problematic units ----
 
 source("R/debug/debug_unit_trace.R")
 uc <- "Brachyscome_muelleri"

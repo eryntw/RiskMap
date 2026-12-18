@@ -10,6 +10,9 @@ mapsdm:
 mapepbc:
   script: ../RiskMap/040_mapepbc.R
   store: ../../out/RiskMap/aus_imcra_prov_dissolve______0__P50Y__sa_br_dissolve/30__30__P1Y__species--subspecies/mapepbc
+zone:
+  script: ../RiskMap/050_zone.R
+  store: ../../out/RiskMap/aus_imcra_prov_dissolve______0__P50Y__sa_br_dissolve/30__30__P1Y__species--subspecies/zone
 RecExtract:
   RecExtr:
     script: ../RecExtract/010_RecExtr.R
