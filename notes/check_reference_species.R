@@ -1,0 +1,145 @@
+## check_reference_species.R ##
+## Interactive checks that the reference species (REF_<group>_yellow / _red) were made
+## and carried through the pipeline correctly. Run section by section after 010, 020 and 050.
+##
+##   1. 010 profile values      every indicator resolved; only the not-ready ones NA
+##   2. 010 rows                values inside the real species' range
+##   3. 010 coins               REF rows present; collapse_to_any and duplicate_branch applied
+##   4. 020 treatment           outlier treatment did not change the REF values
+##   5. 020 normalised + aggregated
+##                              red above yellow on every indicator and aggregate
+##                              (after normalisation every column runs "higher = more vulnerable")
+##   6. 050 thresholds          valid, and where they sit among real species
+##   7. plot                    score distributions with the two thresholds
+
+library(dplyr)
+library(ggplot2)
+tar_source("R/prepare_inputs/ref_species_functions.R")
+
+tars <- yaml::read_yaml("_targets.yaml")
+store_010 <- tars$coin_prep$store
+store_020 <- tars$coin_build$store
+store_050 <- tars$zone$store
+
+## helpers ##
+
+#' REF yellow / red next to the real species' range, one row per column of a coin data set
+#' Higher-is-more-vulnerable holds only after normalisation, so `red_above_yellow` is
+#' meaningful for "Normalised" and "Aggregated", not for "Raw" / "Treated".
+ref_vs_real <- function(d) {
+  is_ref <- startsWith(as.character(d$uCode), "REF_")
+  cols <- names(d)[purrr::map_lgl(d, is.numeric)]
+  purrr::map(cols, \(col) {
+    real <- d[[col]][!is_ref]
+    tibble::tibble(
+      column    = col,
+      yellow    = d[[col]][d$uCode == grep("_yellow$", d$uCode[is_ref], value = TRUE)],
+      red       = d[[col]][d$uCode == grep("_red$", d$uCode[is_ref], value = TRUE)],
+      real_min  = suppressWarnings(min(real, na.rm = TRUE)),
+      real_med  = stats::median(real, na.rm = TRUE),
+      real_max  = suppressWarnings(max(real, na.rm = TRUE)),
+    )
+  }) |>
+    purrr::list_rbind() |>
+    dplyr::mutate(red_above_yellow = .data$red > .data$yellow)
+}
+
+#' REF values that differ between two coin data sets (e.g. Raw vs Treated)
+ref_changed <- function(coin, from = "Raw", to = "Treated") {
+  a <- dplyr::filter(coin$Data[[from]], startsWith(as.character(.data$uCode), "REF_"))
+  b <- dplyr::filter(coin$Data[[to]],   startsWith(as.character(.data$uCode), "REF_"))
+  cols <- intersect(names(a)[purrr::map_lgl(a, is.numeric)], names(b))
+  purrr::map(cols, \(col) {
+    tibble::tibble(column = col, uCode = a$uCode,
+                   before = a[[col]], after = b[[col]][match(a$uCode, b$uCode)])
+  }) |>
+    purrr::list_rbind() |>
+    dplyr::filter(!(is.na(.data$before) & is.na(.data$after)),
+                  is.na(.data$before) != is.na(.data$after) | abs(.data$before - .data$after) > 1e-9)
+}
+
+## 1. 010 profile values ------------------------------------------------------
+## Expect numbers everywhere except the indicators left out (eooDEV, aooDEV).
+ref_values_a <- tar_read(ref_values_a, store = store_010)
+ref_values_p <- tar_read(ref_values_p, store = store_010)
+ref_values_a |> print(n = Inf)
+ref_values_p |> print(n = Inf)
+dplyr::bind_rows(ref_values_a, ref_values_p) |> dplyr::filter(is.na(yellow) | is.na(red))
+
+## 2. 010 rows ---------------------------------------------------------------
+## Expect 0 rows. Any value outside the real range changes the min-max scaling of real species.
+tar_read(ref_rows_a, store = store_010)$diagnostics$outside_range
+tar_read(ref_rows_p, store = store_010)$diagnostics$outside_range
+
+## 3. 010 coins --------------------------------------------------------------
+## Expect TRUE, then the REF rows with irreplace_feature = 0.25 / 0.75 (animals) and
+## every duplicate_branch copy (e.g. dispersal_grp1) equal to its base column.
+tar_read(check_ref_units, store = store_010)
+coin_a <- tar_read(coin_a, store = store_010)
+coin_p <- tar_read(coin_p, store = store_010)
+coin_a$iData |> dplyr::filter(startsWith(uCode, "REF_")) |> tidyr::pivot_longer(-c(uCode, uName), values_transform = as.character) |> print(n = Inf)
+coin_p$iData |> dplyr::filter(startsWith(uCode, "REF_")) |> tidyr::pivot_longer(-c(uCode, uName), values_transform = as.character) |> print(n = Inf)
+
+## 4. 020 treatment ----------------------------------------------------------
+## Pick one scenario coin per group (baseline keeps its intermediate coins).
+agg_a <- tar_read(agg_wind_animal_baseline, store = store_020)
+agg_p <- tar_read(agg_wind_plant_baseline,  store = store_020)
+## Expect 0 rows: outlier treatment (winsorising / log) should not clip the REF values.
+## A log transform shows up here as changed values for whole columns; that is expected,
+## as long as real species in the same column were transformed the same way.
+ref_changed(agg_a, "Raw", "Treated")
+ref_changed(agg_p, "Raw", "Treated")
+
+## 5. 020 normalised + aggregated --------------------------------------------
+## Expect red_above_yellow TRUE on every row (ties only where both are 100 or both NA).
+## A FALSE row points to a wrong profile value or direction for that column or branch.
+norm_a <- ref_vs_real(agg_a$Data$Normalised)
+aggd_a <- ref_vs_real(agg_a$Data$Aggregated)
+norm_p <- ref_vs_real(agg_p$Data$Normalised)
+aggd_p <- ref_vs_real(agg_p$Data$Aggregated)
+dplyr::filter(norm_a, !red_above_yellow | is.na(red_above_yellow))
+dplyr::filter(norm_p, !red_above_yellow | is.na(red_above_yellow))
+## the aggregates up the tree (stressors, Exposure, Status, vulnerability)
+aggd_a |> dplyr::filter(!column %in% norm_a$column) |> print(n = Inf)
+aggd_p |> dplyr::filter(!column %in% norm_p$column) |> print(n = Inf)
+
+## 6. 050 thresholds ---------------------------------------------------------
+## Expect every row valid. pct_below_* = share of real species scoring below each threshold,
+## i.e. where the thresholds sit in the species distribution.
+zone_thresholds <- tar_read(zone_thresholds, store = store_050)
+zone_species    <- tar_read(zone_species,    store = store_050)
+dplyr::filter(zone_thresholds, !valid)
+zone_species |>
+  dplyr::filter(!is.na(score)) |>
+  dplyr::group_by(group, scenario, variant) |>
+  dplyr::summarise(
+    t_yellow = dplyr::first(t_yellow),
+    t_red = dplyr::first(t_red),
+    pct_below_yellow = 100 * mean(score < t_yellow),
+    pct_below_red = 100 * mean(score < t_red),
+    pct_go = 100 * mean(zone == "go", na.rm = TRUE),
+    pct_application = 100 * mean(zone == "application", na.rm = TRUE),
+    pct_no_go = 100 * mean(zone == "no_go", na.rm = TRUE),
+    .groups = "drop"
+  ) |>
+  print(n = Inf)
+
+## 7. plot -------------------------------------------------------------------
+## Score distribution of real species with the thresholds, per scenario, for one variant.
+plot_thresholds <- function(zone_species, variant = "baseline") {
+  vr <- variant
+  d <- dplyr::filter(zone_species, .data$variant == vr, !is.na(.data$score))
+  thr <- dplyr::distinct(d, group, scenario, t_yellow, t_red)
+  ggplot(d, aes(score)) +
+    geom_histogram(binwidth = 2.5, boundary = 0, fill = "#bdbdbd", colour = "white") +
+    geom_vline(data = thr, aes(xintercept = t_yellow), colour = "#d4a000", linewidth = 0.8) +
+    geom_vline(data = thr, aes(xintercept = t_red), colour = "#d73027", linewidth = 0.8) +
+    facet_grid(group ~ scenario, scales = "free_y") +
+    coord_cartesian(xlim = c(0, 100)) +
+    labs(title = paste0("Vulnerability scores and zone thresholds (", vr, ")"),
+         subtitle = "Yellow line = REF yellow score; red line = REF red score",
+         x = "Vulnerability score", y = "Number of species") +
+    theme_minimal(base_size = 10)
+}
+plot_thresholds(zone_species, "baseline")
+plot_thresholds(zone_species, "impute")

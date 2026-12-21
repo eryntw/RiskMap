@@ -66,19 +66,6 @@ grid <- purrr::imap(settings$scenarios, \(by_group, scn) {
 # test run: test on one coin and a handful of species
 # grid <- dplyr::filter(grid, scenario == "wind", group == "animal")
 
-## >>> TEMPORARY: bp-only filter ------------------------------------------------
-## DELETE this whole block (or set bp_only <- FALSE) once the usg paths resolve,
-## i.e. when the boundary 1 summary_table is complete and vuln_sdm_ok passes
-## for the usg region.
-bp_only <- TRUE
-if (bp_only) {
-  grid <- dplyr::filter(grid, region == "bp")
-  message("030_mapsdm.R: TEMPORARY bp-only filter is ON, usg maps are skipped")
-}
-## <<< END TEMPORARY ------------------------------------------------------------
-
-# ---------------------------------------------
-
 tar_plan(
   
   #### Match scores to SDMs ----
@@ -91,8 +78,7 @@ tar_plan(
   
   #### Readiness check ----
   # fails with a readable summary if a grid map has no species or the table lists
-  # files that do not exist; error = "continue" lets the other targets keep building
-  tar_target(vuln_sdm_ok, check_vuln_sdm(vuln_sdm, grid), error = "continue"),
+  tar_target(vuln_sdm_ok, check_vuln_sdm(vuln_sdm, grid)),
   
   #### Coverage report: where does each scored species drop out? ----
   # check with: dplyr::count(tar_read(coverage_scored), reason)

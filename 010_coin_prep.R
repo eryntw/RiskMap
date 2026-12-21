@@ -37,7 +37,7 @@ tar_plan(
   tarchetypes::tar_file_read(
     animal_exp,
     fs::path(tars$Exposure$animals$store, "objects", "animal_trait_scored"),
-    readRDS(!!.x) |>
+    readRDS(!!.x)$data |>
       rename(uCode = taxa, uName = common)
   ),
   
