@@ -33,10 +33,10 @@ normalisation:
 # dat_thresh: minimum share of known children for a group to get a score.
 aggregation:
   animal:
-    f_ag: a_gmean
-    dat_thresh: 0.5
+    f_ag: a_amean   # arithmetic mean at all levels
+    dat_thresh: 0.5 # fully compensatory
   plant:
-    f_ag: a_gmean
+    f_ag: a_amean
     dat_thresh: 0.5
 
 
@@ -86,9 +86,9 @@ variants:
   baseline: {}                         # the reference run (required)
 
   # --- aggregation method
-  agg_arithmetic:                      # arithmetic mean at all levels
-    aggregation: {f_ag: a_amean}       # fully compensatory
-  agg_geometric:                       # harmonic mean at all levels
+  agg_geometric:                      # geometric mean at all levels
+    aggregation: {f_ag: a_gmean}       # partial compensatory
+  agg_harmonic:                       # harmonic mean at all levels
     aggregation: {f_ag: a_hmean}       # least compensatory
 
   # --- normalisation floor
@@ -124,10 +124,18 @@ maps:
   variants: [baseline, impute]
   
 # 7. ZONING ------------------------------------------------------------------
-# Thresholds come from the reference species.
-# Scenarios are taken from the scenarios block.
+# Scenarios come from the scenarios block and variants from maps: variants.
+# The 030 map folder is set in 050 from tars$mapsdm$store (riskmap_tiff/<variant>/).
 zoning:
   groups: [animal, plant]
   regions: [usg, bp]
   map_pattern: "^vuln_{scenario}_{group}_{region}\\.tif$"   # 030 file names
   out_dir: output/zone
+
+  # Final species zone from its Exposure zone (rows) and Status zone (columns).
+  # Each row lists the zone for Status = go, application, no_go.
+  # Default: symmetric, adding the two zone codes (go 1, application 2, no_go 3).
+  risk_matrix:
+    go:          [go, application, application]
+    application: [application, application, no_go]
+    no_go:       [application, no_go, no_go]

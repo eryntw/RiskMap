@@ -61,21 +61,41 @@ explain_aggregates(tr, dat_thresh = 0.5) |> View()
 ## step 1: how widespread is it? ##
 scope_missing_status(coin$Data$Aggregated, exposure, status, listing_cols = c("epbc_status", "iucn_status")) |> View()
 
-# ----
-pres <- tar_read(pressure, store = tars$coin_prep$store) |>
-  dplyr::mutate(uCode = stringr::str_replace_all(sa_taxa, " ", "_"))
-inp  <- tar_read(inputs_wind_plant_baseline, store = tars$coin_build$store)
-scol <- get_branch_icodes(prepare_coinr_meta(inp$iMeta), "status")
-cols <- intersect(scol, names(pres))   # Status iCodes that exist under the same name in pressure
+## Check zoning and REF thresholds ----
 
-inp$iData |>
-  dplyr::select(uCode, dplyr::all_of(cols)) |>
-  tidyr::pivot_longer(-uCode, names_to = "iCode", values_to = "idata_value") |>
-  dplyr::filter(is.na(idata_value)) |>
-  dplyr::left_join(
-    pres |>
-      dplyr::select(uCode, dplyr::all_of(cols)) |>
-      tidyr::pivot_longer(-uCode, names_to = "iCode", values_to = "pressure_value"),
-    by = c("uCode", "iCode"),
-  ) |>
-  dplyr::filter(!is.na(pressure_value))   # any rows here = values lost in prep
+zs <- tar_read(zone_species, store = tars$zone$store)
+
+## zone shares: baseline (geometric) vs agg_arithmetic
+zs |> dplyr::count(group, scenario, variant, zone) |>
+  dplyr::group_by(group, scenario, variant) |>
+  dplyr::mutate(pct = round(100 * n / sum(n), 1)) |>
+  dplyr::filter(variant %in% c("baseline", "agg_geometric")) |> print(n = Inf)
+
+## the black-eared miner under both
+zs |> dplyr::filter(grepl("Manorina", uCode)) |>
+  dplyr::select(uCode, scenario, variant, score, t_yellow, t_red, zone)
+
+agg <- tar_read(agg_wind_animal_baseline, store = tars$coin_build$store)
+ids <- c(grep("Manorina_melanotis", agg$Data$Normalised$uCode, value = TRUE),
+         "REF_animal_yellow", "REF_animal_red")
+agg$Data$Normalised |>
+  dplyr::filter(uCode %in% ids) |>
+  tidyr::pivot_longer(-c(uCode, dplyr::any_of("uName")), names_to = "iCode") |>
+  dplyr::select(-dplyr::any_of("uName")) |>
+  tidyr::pivot_wider(names_from = uCode, values_from = value) |>
+  print(n = Inf)
+
+## Check if any thresholds are not reasonable ----
+coin_a <- tar_read(coin_a, store = tars$coin_prep$store)
+real <- dplyr::filter(coin_a$iData, !startsWith(uCode, "REF_"))
+
+## 1. the reference areas vs the real species' spread (km2)
+tar_read(ref_values_a, store = tars$coin_prep$store) |> dplyr::filter(iCode == "sdm_area")
+quantile(real$sdm_area, c(0, 0.25, 0.5, 0.75, 0.9, 1), na.rm = TRUE)
+
+## 2. was sdm_area log-transformed before scaling?
+agg <- tar_read(agg_wind_animal_baseline, store = tars$coin_build$store)
+agg$Data$Raw |> dplyr::filter(startsWith(uCode, "REF_")) |> dplyr::select(uCode, sdm_area)
+agg$Data$Treated |> dplyr::filter(startsWith(uCode, "REF_")) |> dplyr::select(uCode, sdm_area)
+tar_read(trans_wind_animal_baseline, store = tars$coin_build$store)   # flag_log_transform() output
+

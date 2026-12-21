@@ -49,7 +49,8 @@ make_zone_maps <- function(vuln_tifs, groups, thresholds,
   zones <- purrr::map2(vuln_tifs, groups, \(tif, g) {
     thr <- thresholds[thresholds$group == g & 
                         thresholds$scenario == scenario & 
-                        thresholds$variant == variant, ]
+                        thresholds$variant == variant & 
+                        thresholds$branch == "vuln", ]
     
     if (nrow(thr) != 1 || !thr$valid) {
       stop("No valid thresholds for ", 

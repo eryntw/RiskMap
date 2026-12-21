@@ -1,13 +1,20 @@
 ## Zoning: go (green) / application (yellow) / no-go (red), per species group, then merged.
-## Separate project from 020: reads results_all_animal / results_all_plant from tars$coin_build$store
-## (tracked through their stored files, so a 020 rebuild reruns 050).
+## Separate project from 020: reads results_all_animal / results_all_plant from tars$coin_build$store.
+## results_020 is a global object, so targets re-checks it on every run and reruns the zone
+## targets when 020's results change.
 ##
-##   zone_thresholds  t_yellow / t_red per group x scenario x variant (reference species scores)
-##   zone_species     every real species classified against its own coin's thresholds
+##   zone_thresholds  t_yellow / t_red per group x scenario x variant x branch
+##                    (branch = vuln, exposure, status; reference species scores)
+##   zone_species     every real species: zone per branch, final zone read from the risk
+##                    matrix (Exposure zone x Status zone, settings zoning: risk_matrix:),
+##                    and the driver (exposure / status / both); the averaged zone_vuln is
+##                    kept for comparison
 ##   vuln_tifs_*      030 maps for one scenario x region x variant (file targets)
 ##   zone_tifs_*      zone map per group + merged map (most restrictive zone per pixel)
+##                    NOTE: these classify the 030 vulnerability maps, so they show zone_vuln,
+##                    not yet the risk matrix (see zone_species for that)
 ##   zone_area        area and share of each zone in every map
-##   zone_csv         thresholds, species zones and areas as csv
+##   zone_csv         thresholds, species zones, areas and the risk matrix used, as csv
 
 library(targets)
 library(tarchetypes)
@@ -54,7 +61,8 @@ zone_maps <- tar_map(
     format = "file"
   ),
   
-  # zone map per group + merged map (most restrictive zone per pixel)
+  # zone map per group + merged map (most restrictive zone per pixel);
+  # uses the vulnerability thresholds (branch == "vuln")
   tar_target(
     zone_tifs,
     make_zone_maps(vuln_tifs, unlist(zoning$groups), zone_thresholds,
@@ -63,34 +71,36 @@ zone_maps <- tar_map(
   )
 )
 
-## 020 results ------
-results_020 <- 
+## 020 results (REF_ rows included; they become the thresholds) ------
+results_020 <-
   dplyr::bind_rows(tar_read(results_all_animal, store = store_020),
                    tar_read(results_all_plant,  store = store_020))
 
 tar_plan(
   
   ## zone targets ------
-  # t_yellow / t_red per group, scenario and variant
+  # t_yellow / t_red per group, scenario, variant and branch (vuln, exposure, status)
   tar_target(zone_thresholds, get_zone_thresholds(results_020)),
   
-  # every real species classified
-  tar_target(zone_species, classify_species_zones(results_020, zone_thresholds)),
+  # every real species: zone per branch, final zone from the risk matrix, and driver
+  tar_target(zone_species,
+             classify_species_zones(results_020, zone_thresholds, zoning$risk_matrix)),
   
   ## zone maps ------
   zone_maps,
   
   # zone areas for every map
   tar_combine(zone_area, zone_maps[["zone_tifs"]],
-              command = 
-                purrr::map(c(!!!.x), summarise_zone_area) |> 
+              command =
+                purrr::map(c(!!!.x), summarise_zone_area) |>
                 purrr::list_rbind()),
   
   tar_target(
     zone_csv,
     write_zone_tables(list(zone_thresholds = zone_thresholds,
                            zone_species = zone_species,
-                           zone_area = zone_area),
+                           zone_area = zone_area,
+                           zone_risk_matrix = risk_matrix_long(zoning$risk_matrix)),
                       zoning$out_dir),
     format = "file"
   )

@@ -38,7 +38,7 @@ grid <- build_sensitivity_grid(settings, list(animal = coin_a, plant = coin_p))
 # which variants to run now -------
 # Stage the sensitivity runs: add names from `variants:` in scenarios.yaml a few
 # at a time, to keep the number of new targets (and storage) manageable.
-variants_now <- c("baseline", "impute", "agg_arithmetic") # e.g. add "agg_arithmetic", "dat_thresh_067" etc
+variants_now <- c("baseline", "impute", "agg_geometric") # e.g. add "agg_geometric", "dat_thresh_067" etc
 run_loo <- TRUE # TRUE adds the leave-one-stressor-out variants
 
 grid <- grid |>

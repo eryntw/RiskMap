@@ -4,11 +4,11 @@ animal,iucn_status,iucn_epbc,1,category,LC 0 | NT 1 | VU 2 | EN 3 | CR 4,VU,EN,c
 animal,iucn_threat,iucn_epbc,1,score,threat impact score,vq0.25,vq0.75,pressure_quantile,as sdm_area
 animal,eoo,range,-1,numeric km2,Direction -1,20000,5000,iucn_criterion_B1,"IUCN B1 thresholds: VU < 20,000; EN < 5,000 km2"
 animal,aoo,range,-1,numeric km2,Direction -1,2000,500,iucn_criterion_B2,"IUCN B2 thresholds: VU < 2,000; EN < 500 km2"
-animal,capadprotected,protected,-1,proportion,Direction -1; check 0-1 or %,0.3,0.17,policy_target,30% = Kunming-Montreal Target 3; 17% = Aichi Target 11; expert choice
-animal,legalprotected,protected,-1,proportion,Direction -1; check 0-1 or %,0.3,0.17,policy_target,as capadprotected
+animal,capadprotected,protected,-1,proportion,Direction -1; percent 0-100,30,17,policy_target,"percent of range protected (0-100); 30% = Kunming-Montreal Target 3, 17% = Aichi Target 11"
+animal,legalprotected,protected,-1,proportion,Direction -1; percent 0-100,30,17,policy_target,percent (0-100); as capadprotected
 animal,sdm_area,status,-1,numeric km2,Direction -1,vq0.25,vq0.75,pressure_quantile,vq = quantile counted from the least vulnerable end of the full Pressure population (vq0.25 of a -1 indicator = raw 75th percentile)
-animal,eooSA,regcontSA,1,proportion,Direction 1; check 0-1 or %,0.5,0.9,expert,share of range in SA: half / near-endemic
-animal,aooSA,regcontSA,1,proportion,Direction 1; check 0-1 or %,0.5,0.9,expert,as eooSA
+animal,eooSA,regcontSA,1,proportion,Direction 1; percent 0-100,50,90,expert,percent of EOO in SA (0-100): half / near-endemic
+animal,aooSA,regcontSA,1,proportion,Direction 1; percent 0-100,50,90,expert,percent of AOO in SA (0-100): as eooSA
 animal,eooDEV,regcontDEV,1,proportion,Direction 1,,,not_ready,left out until the DEV layers are ready
 animal,aooDEV,regcontDEV,1,proportion,Direction 1,,,not_ready,left out until the DEV layers are ready
 plant,epbc_status,iucn_epbc,1,category,CD 1 | VU 2 | EN 3 | CR 4 (epbc_levels),VU,EN,category_edge,"label; VU = 2, EN = 3 via status_codes"
@@ -16,11 +16,11 @@ plant,iucn_status,iucn_epbc,1,category,LC 0 | NT 1 | VU 2 | EN 3 | CR 4,VU,EN,ca
 plant,iucn_threat,iucn_epbc,1,score,threat impact score,vq0.25,vq0.75,pressure_quantile,as sdm_area
 plant,eoo,range,-1,numeric km2,Direction -1,20000,5000,iucn_criterion_B1,"IUCN B1 thresholds: VU < 20,000; EN < 5,000 km2"
 plant,aoo,range,-1,numeric km2,Direction -1,2000,500,iucn_criterion_B2,"IUCN B2 thresholds: VU < 2,000; EN < 500 km2"
-plant,capadprotected,protected,-1,proportion,Direction -1; check 0-1 or %,0.3,0.17,policy_target,30% = Kunming-Montreal Target 3; 17% = Aichi Target 11; expert choice
-plant,legalprotected,protected,-1,proportion,Direction -1; check 0-1 or %,0.3,0.17,policy_target,as capadprotected
+plant,capadprotected,protected,-1,proportion,Direction -1; percent 0-100,30,17,policy_target,"percent of range protected (0-100); 30% = Kunming-Montreal Target 3, 17% = Aichi Target 11"
+plant,legalprotected,protected,-1,proportion,Direction -1; percent 0-100,30,17,policy_target,percent (0-100); as capadprotected
 plant,sdm_area,status,-1,numeric km2,Direction -1,vq0.25,vq0.75,pressure_quantile,vq = quantile counted from the least vulnerable end of the full Pressure population (vq0.25 of a -1 indicator = raw 75th percentile)
-plant,eooSA,regcontSA,1,proportion,Direction 1; check 0-1 or %,0.5,0.9,expert,share of range in SA: half / near-endemic
-plant,aooSA,regcontSA,1,proportion,Direction 1; check 0-1 or %,0.5,0.9,expert,as eooSA
+plant,eooSA,regcontSA,1,proportion,Direction 1; percent 0-100,50,90,expert,percent of EOO in SA (0-100): half / near-endemic
+plant,aooSA,regcontSA,1,proportion,Direction 1; percent 0-100,50,90,expert,percent of AOO in SA (0-100): as eooSA
 plant,eooDEV,regcontDEV,1,proportion,Direction 1,,,not_ready,left out until the DEV layers are ready
 plant,aooDEV,regcontDEV,1,proportion,Direction 1,,,not_ready,left out until the DEV layers are ready
 animal,hb,vegclear,-1,count,Direction -1; rule also says scale = inverse,3,1,expert,"suggest <=3 habitats moderate, 1 = specialist; hb is the raw count of distinct habitats (no inversion in recode)"

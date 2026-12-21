@@ -9,17 +9,18 @@
 ##   5. 020 normalised + aggregated
 ##                              red above yellow on every indicator and aggregate
 ##                              (after normalisation every column runs "higher = more vulnerable")
-##   6. 050 thresholds          valid, and where they sit among real species
-##   7. plot                    score distributions with the two thresholds
+##   6. 050 thresholds          valid per branch, where they sit among real species,
+##                              final vs averaged zone shares, and the driver of each zone
+##   7. plot                    Exposure and Status scores with each branch's thresholds
 
 library(dplyr)
 library(ggplot2)
-tar_source("R/prepare_inputs/ref_species_functions.R")
+source("R/reference_species.R")
 
 tars <- yaml::read_yaml("_targets.yaml")
 store_010 <- tars$coin_prep$store
 store_020 <- tars$coin_build$store
-store_050 <- tars$zone$store
+store_050 <- tars$zone$store          # change `zone` to the name of the 050 project in _targets.yaml
 
 ## helpers ##
 
@@ -104,42 +105,75 @@ aggd_a |> dplyr::filter(!column %in% norm_a$column) |> print(n = Inf)
 aggd_p |> dplyr::filter(!column %in% norm_p$column) |> print(n = Inf)
 
 ## 6. 050 thresholds ---------------------------------------------------------
-## Expect every row valid. pct_below_* = share of real species scoring below each threshold,
-## i.e. where the thresholds sit in the species distribution.
+## Expect every row valid (one row per group x scenario x variant x branch).
+## pct_below_* = share of real species scoring below each threshold, per branch, i.e. where
+## the thresholds sit in the species distribution.
 zone_thresholds <- tar_read(zone_thresholds, store = store_050)
 zone_species    <- tar_read(zone_species,    store = store_050)
 dplyr::filter(zone_thresholds, !valid)
-zone_species |>
+
+branch_scores <- zone_species |>
+  dplyr::select(group, scenario, variant, uCode, dplyr::starts_with("score_")) |>
+  tidyr::pivot_longer(dplyr::starts_with("score_"), names_to = "branch", values_to = "score",
+                      names_prefix = "score_") |>
+  dplyr::left_join(dplyr::select(zone_thresholds, group, scenario, variant, branch, t_yellow, t_red),
+                   by = c("group", "scenario", "variant", "branch"))
+
+branch_scores |>
   dplyr::filter(!is.na(score)) |>
-  dplyr::group_by(group, scenario, variant) |>
+  dplyr::group_by(group, scenario, variant, branch) |>
   dplyr::summarise(
     t_yellow = dplyr::first(t_yellow),
     t_red = dplyr::first(t_red),
-    pct_below_yellow = 100 * mean(score < t_yellow),
-    pct_below_red = 100 * mean(score < t_red),
-    pct_go = 100 * mean(zone == "go", na.rm = TRUE),
-    pct_application = 100 * mean(zone == "application", na.rm = TRUE),
-    pct_no_go = 100 * mean(zone == "no_go", na.rm = TRUE),
+    pct_below_yellow = round(100 * mean(score < t_yellow), 1),
+    pct_below_red = round(100 * mean(score < t_red), 1),
     .groups = "drop"
   ) |>
   print(n = Inf)
 
+## zone shares: final zone (risk matrix) vs the averaged vulnerability zone,
+## and which branch drives the final zone
+zone_species |>
+  tidyr::pivot_longer(c(zone, zone_vuln), names_to = "rule", values_to = "z") |>
+  dplyr::count(group, scenario, variant, rule, z) |>
+  dplyr::group_by(group, scenario, variant, rule) |>
+  dplyr::mutate(pct = round(100 * n / sum(n), 1)) |>
+  dplyr::ungroup() |>
+  print(n = Inf)
+dplyr::count(zone_species, group, scenario, variant, zone, driver) |> print(n = Inf)
+
+## how species fall across the risk matrix (rows = Exposure zone, columns = Status zone)
+zone_species |>
+  dplyr::filter(variant == "baseline") |>
+  dplyr::count(group, scenario, zone_exposure, zone_status) |>
+  tidyr::pivot_wider(names_from = zone_status, values_from = n, values_fill = 0,
+                     names_prefix = "status_") |>
+  print(n = Inf)
+
+## one species, e.g. the black-eared miner
+zone_species |>
+  dplyr::filter(grepl("Manorina_melanotis", uCode)) |>
+  dplyr::select(scenario, variant, score_exposure, zone_exposure, score_status, zone_status,
+                zone, driver, zone_vuln)
+
 ## 7. plot -------------------------------------------------------------------
-## Score distribution of real species with the thresholds, per scenario, for one variant.
-plot_thresholds <- function(zone_species, variant = "baseline") {
-  vr <- variant
-  d <- dplyr::filter(zone_species, .data$variant == vr, !is.na(.data$score))
-  thr <- dplyr::distinct(d, group, scenario, t_yellow, t_red)
+## Real species' Exposure and Status scores with each branch's thresholds, for one
+## group and variant (rows = branch, columns = scenario).
+plot_thresholds <- function(branch_scores, group, variant = "baseline") {
+  gp <- group; vr <- variant
+  d <- dplyr::filter(branch_scores, .data$group == gp, .data$variant == vr,
+                     .data$branch %in% c("exposure", "status"), !is.na(.data$score))
+  thr <- dplyr::distinct(d, branch, scenario, t_yellow, t_red)
   ggplot(d, aes(score)) +
     geom_histogram(binwidth = 2.5, boundary = 0, fill = "#bdbdbd", colour = "white") +
     geom_vline(data = thr, aes(xintercept = t_yellow), colour = "#d4a000", linewidth = 0.8) +
     geom_vline(data = thr, aes(xintercept = t_red), colour = "#d73027", linewidth = 0.8) +
-    facet_grid(group ~ scenario, scales = "free_y") +
+    facet_grid(branch ~ scenario, scales = "free_y") +
     coord_cartesian(xlim = c(0, 100)) +
-    labs(title = paste0("Vulnerability scores and zone thresholds (", vr, ")"),
+    labs(title = paste0(gp, ": branch scores and zone thresholds (", vr, ")"),
          subtitle = "Yellow line = REF yellow score; red line = REF red score",
-         x = "Vulnerability score", y = "Number of species") +
+         x = "Score", y = "Number of species") +
     theme_minimal(base_size = 10)
 }
-plot_thresholds(zone_species, "baseline")
-plot_thresholds(zone_species, "impute")
+plot_thresholds(branch_scores, "animal", "baseline")
+plot_thresholds(branch_scores, "plant",  "baseline")
