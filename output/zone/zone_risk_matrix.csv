@@ -1,0 +1,10 @@
+zone_exposure,zone_status,zone
+go,go,go
+go,application,application
+go,no_go,application
+application,go,application
+application,application,application
+application,no_go,no_go
+no_go,go,application
+no_go,application,no_go
+no_go,no_go,no_go
