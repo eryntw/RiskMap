@@ -1,16 +1,10 @@
-## reference_species.R ##
 ## Reference species: made-up species whose vulnerability scores become the zone thresholds.
 ##
 ## WHAT THEY ARE
 ##   Two per species group:
 ##     REF_<group>_yellow  the least vulnerable species that still belongs in the application zone
 ##     REF_<group>_red     the least vulnerable species that still belongs in the no-go zone
-##   Each has one value per indicator, set in data/reference_profiles.csv by what the
-##   indicator means (category boundaries, IUCN criteria, documented cut-offs, Pressure
-##   quantiles, or expert values). They are added to the coin inputs in 010 and go through
-##   exactly the same pipeline as real species (collapse_to_any, duplicate_branch, treatment,
-##   normalisation, aggregation). Their final vulnerability score in each scenario coin is
-##   that scenario's threshold, so the thresholds follow each scenario's stressors and weights.
+##   Each has one value per indicator, set in data/reference_profiles.csv by what the indicator means (category boundaries, IUCN criteria, documented cut-offs, Pressure, quantiles, or expert values). They are added to the coin inputs in 010 and go through exactly the same pipeline as real species (collapse_to_any, duplicate_branch, treatment, normalisation, aggregation). Their final vulnerability score in each scenario coin is that scenario's threshold, so the thresholds follow each scenario's stressors and weights.
 ##
 ## WORKFLOW
 ##   In 010_coin_prep.R (before make_coin_*):
@@ -258,25 +252,35 @@ add_reference_rows <- function(inputs, ref_rows) {
 #'
 #' Steps:
 #'   1. mark REF_ rows
-#'   2. thresholds: one row per group x scenario x variant (every non-score column except
-#'      uCode / uName is kept as a key), with t_yellow and t_red from `score_col`
-#'   3. species: the remaining rows
+#'   2. thresholds: one row per `keys` combination (group x scenario x variant), with
+#'      t_yellow and t_red from `score_col`. Only `keys` identify a row, so any other
+#'      per-species column in results (counts, notes) can't split a threshold pair
+#'   3. stop if a key combination has more than one score for the same reference species
+#'   4. species: the remaining rows
 #'
 #' @param results   results_all_animal / results_all_plant (or any table with uCode + score_col)
 #' @param score_col score that becomes the threshold
+#' @param keys      columns that identify one coin; those not in results are skipped
 #' @return list($species, $thresholds)
-split_reference_results <- function(results, score_col = "score_vuln") {
+split_reference_results <- function(results, score_col = "score_vuln",
+                                    keys = c("group", "scenario", "variant")) {
+  keys <- intersect(keys, names(results))
   is_ref <- startsWith(as.character(results$uCode), "REF_")
-  key_cols <- setdiff(names(results),
-                      c("uCode", "uName", grep("^(score|rank)_", names(results), value = TRUE)))
   
-  thresholds <- results[is_ref, ] |>
+  refs <- results[is_ref, ] |>
     dplyr::transmute(
-      dplyr::across(dplyr::all_of(key_cols)),
+      dplyr::across(dplyr::all_of(keys)),
       zone = paste0("t_", sub("^REF_[^_]+_", "", .data$uCode)),
       value = .data[[score_col]],
-    ) |>
-    tidyr::pivot_wider(names_from = "zone", values_from = "value")
+    )
   
+  dup <- dplyr::count(refs, dplyr::across(dplyr::all_of(c(keys, "zone")))) |> dplyr::filter(.data$n > 1)
+  if (nrow(dup) > 0) {
+    stop("More than one score for the same reference species in ", nrow(dup),
+         " coin(s); first: ", paste(unlist(dup[1, c(keys, "zone")]), collapse = " / "),
+         ". Check results for duplicated REF_ rows.", call. = FALSE)
+  }
+  
+  thresholds <- tidyr::pivot_wider(refs, names_from = "zone", values_from = "value")
   list(species = results[!is_ref, ], thresholds = thresholds)
 }
