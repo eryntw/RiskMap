@@ -1,62 +1,62 @@
 group,iCode,parent,direction,coding_type,assumed_scale,yellow_value,red_value,basis,note
-animal,epbc_status,iucn_epbc,1,category,CD 1 | VU 2 | EN 3 | CR 4 (epbc_levels),VU,EN,category_edge,"label; VU = 2, EN = 3 via status_codes"
-animal,iucn_status,iucn_epbc,1,category,LC 0 | NT 1 | VU 2 | EN 3 | CR 4,VU,EN,category_edge,"label; VU = 2, EN = 3 via status_codes"
-animal,iucn_threat,iucn_epbc,1,score,threat impact score,vq0.25,vq0.75,pressure_quantile,as sdm_area
-animal,eoo,range,-1,numeric km2,Direction -1,20000,5000,iucn_criterion_B1,"IUCN B1 thresholds: VU < 20,000; EN < 5,000 km2"
-animal,aoo,range,-1,numeric km2,Direction -1,2000,500,iucn_criterion_B2,"IUCN B2 thresholds: VU < 2,000; EN < 500 km2"
-animal,capadprotected,protected,-1,proportion,Direction -1; check 0-1 or %,0.3,0.17,policy_target,30% = Kunming-Montreal Target 3; 17% = Aichi Target 11; expert choice
-animal,legalprotected,protected,-1,proportion,Direction -1; check 0-1 or %,0.3,0.17,policy_target,as capadprotected
-animal,sdm_area,status,-1,numeric km2,Direction -1,vq0.25,vq0.75,pressure_quantile,vq = quantile counted from the least vulnerable end of the full Pressure population (vq0.25 of a -1 indicator = raw 75th percentile)
-animal,eooSA,regcontSA,1,proportion,Direction 1; check 0-1 or %,0.5,0.9,expert,share of range in SA: half / near-endemic
-animal,aooSA,regcontSA,1,proportion,Direction 1; check 0-1 or %,0.5,0.9,expert,as eooSA
+animal,epbc_status,iucn_epbc,1,category,CD 1 | VU 2 | EN 3 | CR 4 (epbc_levels),CD,VU,category_edge,"label; CD = 1, VU = 2 (red now VU: halfway on the 0-4 scale)"
+animal,iucn_status,iucn_epbc,1,category,LC 0 | NT 1 | VU 2 | EN 3 | CR 4,NT,VU,category_edge,"label; NT = 1, VU = 2 (red now VU: halfway on the 0-4 scale)"
+animal,iucn_threat,iucn_epbc,1,score,threat impact score,vq0.25,vq0.5,pressure_quantile,vq = quantile of the full Pressure population toward the vulnerable end; red now the median
+animal,eoo,range,-1,numeric km2,Direction -1,40000,20000,iucn_criterion_B1,"red = IUCN B1 VU threshold (< 20,000 km2); yellow = twice that (near threatened), expert"
+animal,aoo,range,-1,numeric km2,Direction -1,4000,2000,iucn_criterion_B2,"red = IUCN B2 VU threshold (< 2,000 km2); yellow = twice that (near threatened), expert"
+animal,capadprotected,protected,-1,proportion,Direction -1; percent 0-100,50,30,policy_target,"percent protected: red = below the 30% Kunming-Montreal target, yellow = below half; expert"
+animal,legalprotected,protected,-1,proportion,Direction -1; percent 0-100,50,30,policy_target,percent protected: as capadprotected
+animal,sdm_area,status,-1,numeric km2,Direction -1,vq0.25,vq0.5,pressure_quantile,vq = quantile of the full Pressure population toward the vulnerable end (vq0.5 = median); Direction -1
+animal,eooSA,regcontSA,1,proportion,Direction 1; percent 0-100,25,50,expert,"percent of EOO in SA: yellow = a quarter, red = half; expert"
+animal,aooSA,regcontSA,1,proportion,Direction 1; percent 0-100,25,50,expert,percent of AOO in SA: as eooSA
 animal,eooDEV,regcontDEV,1,proportion,Direction 1,,,not_ready,left out until the DEV layers are ready
 animal,aooDEV,regcontDEV,1,proportion,Direction 1,,,not_ready,left out until the DEV layers are ready
-plant,epbc_status,iucn_epbc,1,category,CD 1 | VU 2 | EN 3 | CR 4 (epbc_levels),VU,EN,category_edge,"label; VU = 2, EN = 3 via status_codes"
-plant,iucn_status,iucn_epbc,1,category,LC 0 | NT 1 | VU 2 | EN 3 | CR 4,VU,EN,category_edge,"label; VU = 2, EN = 3 via status_codes"
-plant,iucn_threat,iucn_epbc,1,score,threat impact score,vq0.25,vq0.75,pressure_quantile,as sdm_area
-plant,eoo,range,-1,numeric km2,Direction -1,20000,5000,iucn_criterion_B1,"IUCN B1 thresholds: VU < 20,000; EN < 5,000 km2"
-plant,aoo,range,-1,numeric km2,Direction -1,2000,500,iucn_criterion_B2,"IUCN B2 thresholds: VU < 2,000; EN < 500 km2"
-plant,capadprotected,protected,-1,proportion,Direction -1; check 0-1 or %,0.3,0.17,policy_target,30% = Kunming-Montreal Target 3; 17% = Aichi Target 11; expert choice
-plant,legalprotected,protected,-1,proportion,Direction -1; check 0-1 or %,0.3,0.17,policy_target,as capadprotected
-plant,sdm_area,status,-1,numeric km2,Direction -1,vq0.25,vq0.75,pressure_quantile,vq = quantile counted from the least vulnerable end of the full Pressure population (vq0.25 of a -1 indicator = raw 75th percentile)
-plant,eooSA,regcontSA,1,proportion,Direction 1; check 0-1 or %,0.5,0.9,expert,share of range in SA: half / near-endemic
-plant,aooSA,regcontSA,1,proportion,Direction 1; check 0-1 or %,0.5,0.9,expert,as eooSA
+plant,epbc_status,iucn_epbc,1,category,CD 1 | VU 2 | EN 3 | CR 4 (epbc_levels),CD,VU,category_edge,"label; CD = 1, VU = 2 (red now VU: halfway on the 0-4 scale)"
+plant,iucn_status,iucn_epbc,1,category,LC 0 | NT 1 | VU 2 | EN 3 | CR 4,NT,VU,category_edge,"label; NT = 1, VU = 2 (red now VU: halfway on the 0-4 scale)"
+plant,iucn_threat,iucn_epbc,1,score,threat impact score,vq0.25,vq0.5,pressure_quantile,vq = quantile of the full Pressure population toward the vulnerable end; red now the median
+plant,eoo,range,-1,numeric km2,Direction -1,40000,20000,iucn_criterion_B1,"red = IUCN B1 VU threshold (< 20,000 km2); yellow = twice that (near threatened), expert"
+plant,aoo,range,-1,numeric km2,Direction -1,4000,2000,iucn_criterion_B2,"red = IUCN B2 VU threshold (< 2,000 km2); yellow = twice that (near threatened), expert"
+plant,capadprotected,protected,-1,proportion,Direction -1; percent 0-100,50,30,policy_target,"percent protected: red = below the 30% Kunming-Montreal target, yellow = below half; expert"
+plant,legalprotected,protected,-1,proportion,Direction -1; percent 0-100,50,30,policy_target,percent protected: as capadprotected
+plant,sdm_area,status,-1,numeric km2,Direction -1,vq0.25,vq0.5,pressure_quantile,vq = quantile of the full Pressure population toward the vulnerable end (vq0.5 = median); Direction -1
+plant,eooSA,regcontSA,1,proportion,Direction 1; percent 0-100,25,50,expert,"percent of EOO in SA: yellow = a quarter, red = half; expert"
+plant,aooSA,regcontSA,1,proportion,Direction 1; percent 0-100,25,50,expert,percent of AOO in SA: as eooSA
 plant,eooDEV,regcontDEV,1,proportion,Direction 1,,,not_ready,left out until the DEV layers are ready
 plant,aooDEV,regcontDEV,1,proportion,Direction 1,,,not_ready,left out until the DEV layers are ready
-animal,hb,vegclear,-1,count,Direction -1; rule also says scale = inverse,3,1,expert,"suggest <=3 habitats moderate, 1 = specialist; hb is the raw count of distinct habitats (no inversion in recode)"
-animal,dispersal,vegclear,-1,tier 1-3,Low 1 | Moderate 2 | High 3 (recode_scores); Direction -1,2.5,1.5,category_boundary,reversed because high dispersal = less vulnerable
-animal,breed_cond,vegclear,-1,tier 1-3,once a year/irruptive 1 | dependent 2 | continuous 3; Direction -1,2.5,1.5,category_boundary,reversed because faster breeding = less vulnerable
-animal,structure_refuge,irreplace_feature,1,binary,1 = depends on hollows/refuges; Direction 1,0.25,0.75,binary_position,child of irreplace_feature (collapse_to_any): see chat
-animal,oldgrowth,irreplace_feature,1,binary,1 = old growth dependent; Direction 1,0.25,0.75,binary_position,child of irreplace_feature (collapse_to_any): see chat
-animal,connectivity,irreplace_feature,1,binary,1 = migratory/connectivity dependent; Direction 1,0.25,0.75,binary_position,child of irreplace_feature (collapse_to_any): see chat
-animal,burrow,irreplace_feature,1,binary,1 = extensive burrow system; Direction 1,0.25,0.75,binary_position,child of irreplace_feature (collapse_to_any): see chat
-animal,ground_nest,iaspredator,1,binary,1 = ground nesting; Direction 1,0.25,0.75,binary_position,same relative position as the ordinal boundaries
-animal,is_mammal,target_predate,1,binary,1 = mammal; Direction 1,0.25,0.75,binary_position,same relative position as the ordinal boundaries
-animal,bodymass,target_predate,1,binary,"1 = body mass 35-5500 g (inclusive), 0 = outside, NA if unknown; Direction 1",0.25,0.75,binary_position,
-animal,freshwatersp,pollution,1,tier 2-3,"Moderate 2 (freshwater habitat) | High 3 (amphibians, freshwater fish); resolver gives no Low; Direction 1",1.5,2.5,category_boundary,assumes manual coding adds Low = 1 for the rest; rule sheet still says 0/1 match
-animal,arid_specialist,irreplace_feature,1,binary,"1 = clim_desert_prop > 0.7, 0 = <= 0.7, NA if unknown; Direction 1",0.25,0.75,binary_position,child of irreplace_feature (collapse_to_any): see chat
-animal,irreplace_feature,vegclear,1,binary (collapsed),largest child value after collapse_to_any(); Direction 1,0.25,0.75,binary_position,only used if REF rows are added after collapse_to_any(); otherwise the children rows are used
-animal,nest_sbs,habconvert,1,tier 1-3,Low|Moderate|High (breaks 50|80),1.5,2.5,category_boundary,between Low-Moderate / Moderate-High
-animal,ground_forage,iaspredator,1,proportion,"percent of foraging on the ground, 0-100; Direction 1",50,80,expert,uses the 50 / 80 breaks of nest_sbs and plant_diet
-animal,activity,fragment,1,tier 1-3,"No exposure 0 (classes other than birds, mammals, reptiles, amphibians) | diurnal 1 | crepuscular/cathemeral 2 | nocturnal 3; Direction 1",1.5,2.5,category_boundary,
-animal,ubag_tolerance,fragment,-1,tier 1-3,Low 1 | Moderate 2 | High 3; Direction -1,2.5,1.5,category_boundary,reversed because high tolerance = less vulnerable
-animal,flight_height,turbine,1,tier 0-3,No exposure 0 | Low 1 | Moderate 2 | High 3; Direction 1,1.5,2.5,category_boundary,
-animal,wingload,turbine,1,tier 0-3,No exposure 0 | Low (<=25 or >90 N/m2) 1 | Moderate (25-40) 2 | High (40-90) 3; Direction 1,1.5,2.5,category_boundary,"resolver gives classes, rule sheet still says percentile"
-animal,lake_effect,pv,1,tier 1-3,Low 1 | Moderate 2 | High 3; Direction 1,1.5,2.5,category_boundary,
-animal,plant_diet,herbivore,1,tier 1-3,plant share of diet: Low (<50%) 1 | Moderate (50-80%) 2 | High (>=80%) 3; Direction 1,1.5,2.5,category_boundary,
-animal,trophic,pollution,1,tier,recode_scores_animal codes Lv2 = 1 | Lv3 = 2 | Lv4 = 3 | Lv5 = 4; Direction 1,1.5,2.5,category_boundary,"herbivore|carnivore / carnivore|higher predator, on the 1-4 codes in iData"
-plant,soil,specialisation,-1,numeric,Simpson diversity 0-1 passed through (no cut-offs in the scorer); Direction -1,0.667,0.5,expert,"effective number of classes 1/(1-S): yellow = 3 equally used classes, red = 2; assumes Gini-Simpson (1 - D)"
-plant,climate,specialisation,-1,numeric,Simpson diversity 0-1 passed through (no cut-offs in the scorer); Direction -1,0.667,0.5,expert,"effective number of classes 1/(1-S): yellow = 3 equally used classes, red = 2; assumes Gini-Simpson (1 - D)"
-plant,bioregion,specialisation,-1,numeric,Simpson diversity 0-1 passed through (no cut-offs in the scorer); Direction -1,0.667,0.5,expert,"effective number of classes 1/(1-S): yellow = 3 equally used classes, red = 2; assumes Gini-Simpson (1 - D)"
-plant,seedbank,recovery,-1,tier 1-3,weak 1 | moderate 2 | strong 3 (recode_scores_plant); Direction -1,2.5,1.5,category_boundary,reversed: persistent seed bank = recovery
-plant,resprout,recovery,-1,binary,1 = resprouter (any bud bank location other than none); Direction -1,0.75,0.25,binary_position,reversed: resprouting = recovery
-plant,seedmass,recovery,-1,numeric mg,raw mg (log10 transformed in the coin); Direction -1,10,1,expert,"suggest common seed-size classes: < 10 mg small, < 1 mg very small"
-plant,maturity,recovery,1,tier 1-4,very short 1 | short 2 | moderate 3 | long 4 (recode_scores_plant); Direction 1,2.5,3.5,category_boundary,"yellow = first reproduction beyond 5 y, red = beyond 10 y"
-plant,dispersal,recovery,-1,tier 1-5,low 1 | low_moderate 2 | moderate 3 | moderate_high 4 | high 5 (recode_scores_plant); Direction -1,3.5,2.5,category_boundary,"reversed; yellow = moderate or lower, red = below moderate"
-plant,growthform,habconvert,1,tier 1-3,herb 1 | shrub 2 | tree 3 (recode_scores_plant); Direction 1,1.5,2.5,category_boundary,
-plant,recruit_special,recruit,1,binary,1 = fire / flood / mycorrhiza / major rainfall; 0 = establish anytime; Direction 1,0.25,0.75,binary_position,
-plant,herb,competition,1,binary,1 = herb; Direction 1,0.25,0.75,binary_position,
-plant,lma,competition,1,tier 1-3,Low (<70) 1 | Moderate (70-150) 2 | High (>150 g/m2) 3 (recode_scores_plant); Direction 1,1.5,2.5,category_boundary,"the resolver returns classes, so the boundaries are between classes (70 / 150 g/m2)"
-plant,pollination,fragment,1,binary,1 = biotic; abiotic or both = 0; Direction 1,0.25,0.75,binary_position,
-plant,defence,herbivore,-1,binary,"1 = any defence (physical or chemical), 0 = none; Direction -1",0.75,0.25,binary_position,reversed: defended = less vulnerable
-plant,ubag_tolerance,pollution,1,tier 1-3,tolerance Low (<10% modified) 3 | Moderate 2 | High (>=50%) 1 (recode_scores_plant); Direction 1,1.5,2.5,category_boundary,"scorer already reverses tolerance, so +1 is correct"
+animal,hb,vegclear,-1,count,Direction -1; rule also says scale = inverse,3,2,expert,"habitat count: yellow = 3, red = 2; expert"
+animal,dispersal,vegclear,-1,tier 1-3,Low 1 | Moderate 2 | High 3 (recode_scores); Direction -1,2.5,2,category_boundary,reversed because high dispersal = less vulnerable
+animal,breed_cond,vegclear,-1,tier 1-3,once a year/irruptive 1 | dependent 2 | continuous 3; Direction -1,2.5,2,category_boundary,reversed because faster breeding = less vulnerable
+animal,structure_refuge,irreplace_feature,1,binary,1 = depends on hollows/refuges; Direction 1,0.25,0.5,binary_position,child of irreplace_feature (collapse_to_any): see chat
+animal,oldgrowth,irreplace_feature,1,binary,1 = old growth dependent; Direction 1,0.25,0.5,binary_position,child of irreplace_feature (collapse_to_any): see chat
+animal,connectivity,irreplace_feature,1,binary,1 = migratory/connectivity dependent; Direction 1,0.25,0.5,binary_position,child of irreplace_feature (collapse_to_any): see chat
+animal,burrow,irreplace_feature,1,binary,1 = extensive burrow system; Direction 1,0.25,0.5,binary_position,child of irreplace_feature (collapse_to_any): see chat
+animal,ground_nest,iaspredator,1,binary,1 = ground nesting; Direction 1,0.25,0.5,binary_position,same relative position as the ordinal boundaries
+animal,is_mammal,target_predate,1,binary,1 = mammal; Direction 1,0.25,0.5,binary_position,same relative position as the ordinal boundaries
+animal,bodymass,target_predate,1,binary,"1 = body mass 35-5500 g (inclusive), 0 = outside, NA if unknown; Direction 1",0.25,0.5,binary_position,
+animal,freshwatersp,pollution,1,tier 2-3,"Moderate 2 (freshwater habitat) | High 3 (amphibians, freshwater fish); resolver gives no Low; Direction 1",1.5,2,category_boundary,assumes manual coding adds Low = 1 for the rest; rule sheet still says 0/1 match
+animal,arid_specialist,irreplace_feature,1,binary,"1 = clim_desert_prop > 0.7, 0 = <= 0.7, NA if unknown; Direction 1",0.25,0.5,binary_position,child of irreplace_feature (collapse_to_any): see chat
+animal,irreplace_feature,vegclear,1,binary (collapsed),largest child value after collapse_to_any(); Direction 1,0.25,0.5,binary_position,only used if REF rows are added after collapse_to_any(); otherwise the children rows are used
+animal,nest_sbs,habconvert,1,tier 1-3,Low|Moderate|High (breaks 50|80),1.5,2,category_boundary,between Low-Moderate / Moderate-High
+animal,ground_forage,iaspredator,1,proportion,"percent of foraging on the ground, 0-100; Direction 1",50,65,expert,"percent on the ground: yellow = 50 (Low|Moderate), red = 65 (middle of Moderate, 50-80)"
+animal,activity,fragment,1,tier 1-3,"No exposure 0 (classes other than birds, mammals, reptiles, amphibians) | diurnal 1 | crepuscular/cathemeral 2 | nocturnal 3; Direction 1",1.5,2,category_boundary,
+animal,ubag_tolerance,fragment,-1,tier 1-3,Low 1 | Moderate 2 | High 3; Direction -1,2.5,2,category_boundary,reversed because high tolerance = less vulnerable
+animal,flight_height,turbine,1,tier 0-3,No exposure 0 | Low 1 | Moderate 2 | High 3; Direction 1,1.5,2,category_boundary,
+animal,wingload,turbine,1,tier 0-3,No exposure 0 | Low (<=25 or >90 N/m2) 1 | Moderate (25-40) 2 | High (40-90) 3; Direction 1,1.5,2,category_boundary,"resolver gives classes, rule sheet still says percentile"
+animal,lake_effect,pv,1,tier 1-3,Low 1 | Moderate 2 | High 3; Direction 1,1.5,2,category_boundary,
+animal,plant_diet,herbivore,1,tier 1-3,plant share of diet: Low (<50%) 1 | Moderate (50-80%) 2 | High (>=80%) 3; Direction 1,1.5,2,category_boundary,
+animal,trophic,pollution,1,tier,recode_scores_animal codes Lv2 = 1 | Lv3 = 2 | Lv4 = 3 | Lv5 = 4; Direction 1,1.5,2,category_boundary,Lv3 (code 2) = moderate; yellow between Lv2 and Lv3
+plant,soil,specialisation,-1,numeric,Simpson diversity 0-1 passed through (no cut-offs in the scorer); Direction -1,0.667,0.6,expert,"Simpson breadth as effective classes 1/(1-S): yellow = 3 classes (0.667), red = 2.5 (0.6); expert"
+plant,climate,specialisation,-1,numeric,Simpson diversity 0-1 passed through (no cut-offs in the scorer); Direction -1,0.667,0.6,expert,"Simpson breadth as effective classes 1/(1-S): yellow = 3 classes (0.667), red = 2.5 (0.6); expert"
+plant,bioregion,specialisation,-1,numeric,Simpson diversity 0-1 passed through (no cut-offs in the scorer); Direction -1,0.667,0.6,expert,"Simpson breadth as effective classes 1/(1-S): yellow = 3 classes (0.667), red = 2.5 (0.6); expert"
+plant,seedbank,recovery,-1,tier 1-3,weak 1 | moderate 2 | strong 3 (recode_scores_plant); Direction -1,2.5,2,category_boundary,reversed: persistent seed bank = recovery
+plant,resprout,recovery,-1,binary,1 = resprouter (any bud bank location other than none); Direction -1,0.75,0.5,binary_position,reversed: resprouting = recovery
+plant,seedmass,recovery,-1,numeric mg,raw mg (log10 transformed in the coin); Direction -1,10,3.16,expert,"seed mass: yellow = 10 mg, red = 3.16 mg (halfway on a log scale between 10 and 1 mg); expert"
+plant,maturity,recovery,1,tier 1-4,very short 1 | short 2 | moderate 3 | long 4 (recode_scores_plant); Direction 1,2.5,3,category_boundary,"red = moderate maturity (> 5 y), yellow = boundary short|moderate"
+plant,dispersal,recovery,-1,tier 1-5,low 1 | low_moderate 2 | moderate 3 | moderate_high 4 | high 5 (recode_scores_plant); Direction -1,3.5,3,category_boundary,"red = moderate dispersal (3 of 1-5), yellow = boundary moderate|moderate_high"
+plant,growthform,habconvert,1,tier 1-3,herb 1 | shrub 2 | tree 3 (recode_scores_plant); Direction 1,1.5,2,category_boundary,
+plant,recruit_special,recruit,1,binary,1 = fire / flood / mycorrhiza / major rainfall; 0 = establish anytime; Direction 1,0.25,0.5,binary_position,
+plant,herb,competition,1,binary,1 = herb; Direction 1,0.25,0.5,binary_position,
+plant,lma,competition,1,tier 1-3,Low (<70) 1 | Moderate (70-150) 2 | High (>150 g/m2) 3 (recode_scores_plant); Direction 1,1.5,2,category_boundary,"the resolver returns classes, so the boundaries are between classes (70 / 150 g/m2)"
+plant,pollination,fragment,1,binary,1 = biotic; abiotic or both = 0; Direction 1,0.25,0.5,binary_position,
+plant,defence,herbivore,-1,binary,"1 = any defence (physical or chemical), 0 = none; Direction -1",0.75,0.5,binary_position,reversed: defended = less vulnerable
+plant,ubag_tolerance,pollution,1,tier 1-3,tolerance Low (<10% modified) 3 | Moderate 2 | High (>=50%) 1 (recode_scores_plant); Direction 1,1.5,2,category_boundary,"scorer already reverses tolerance, so +1 is correct"
