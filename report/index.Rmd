@@ -1,0 +1,34 @@
+---
+title: "[Report title, sentence case]"
+author: "[Authors]"
+site: bookdown::bookdown_site
+bibliography: all_refs.bib
+csl: bib_style.csl
+link-citations: true
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE, message = FALSE, warning = FALSE,
+                      out.width = "100%", dpi = 300)
+
+# paths to the targets stores, relative to the project root
+tars <- yaml::read_yaml(here::here("_targets.yaml"))
+store <- function(script) here::here(tars[[script]]$store)
+```
+
+# Summary {-}
+
+<!-- One page at most. Write this last. A reviewer should be able to stop here and know what was done and what you want checked. -->
+
+**Purpose.** This report documents how species vulnerability was assessed to guide renewable energy (solar and wind) and mining development in two pilot areas of semi-arid South Australia.
+
+**Approach.** [TODO: two or three sentences: species assessed, the three axes, how they become zones.]
+
+**Main result.** [TODO: share of each pilot area in the no-go, application and go zones.]
+
+**Main limitation.** [TODO: the one limitation most likely to change a zone.]
+
+**Advice sought from reviewers.**
+
+1. [TODO: question 1, with its section number.]
+2. [TODO: question 2, with its section number.]

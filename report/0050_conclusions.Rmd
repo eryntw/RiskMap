@@ -1,0 +1,7 @@
+# Conclusions {#conclusions}
+
+<!-- Half a page. Answer the objectives in the same order as they were listed. -->
+
+[TODO: one sentence per objective.]
+
+[TODO: next steps, each with an owner.]

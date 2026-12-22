@@ -1,0 +1,19 @@
+# Units of measurement {#units}
+
+## Units of measurement commonly used (SI and non-SI Australian legal)
+
+<!-- Keep only units used in this report. -->
+
+| Name of unit | Symbol | Definition in terms of other metric units | Quantity |
+|:---|:---|:---|:---|
+| hectare | ha | 10^4^ m^2^ | area |
+| kilometre | km | 10^3^ m | length |
+| metre | m | base unit | length |
+
+## Shortened forms
+
+| Short form | Meaning |
+|:---|:---|
+| AOO | area of occupancy |
+| EOO | extent of occurrence |
+| IBRA | Interim Biogeographic Regionalisation for Australia |

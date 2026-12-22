@@ -1,0 +1,59 @@
+# Methodology {#methods}
+
+<!-- One subsection per step, always in the same order: What we did / Why / Limit. Two sentences each at most. Scoring rules go to the appendix. -->
+
+## Overview of the framework {#framework}
+
+The framework keeps three questions separate (Table \@ref(tab:axes)).
+
+| Axis | Question | Basis |
+|:---|:---|:---|
+| Sensitivity | How badly would the species be affected? | Intrinsic traits, independent of place and time |
+| Exposure | Where would it meet the pressure? | Future, site-specific, driven by the activity |
+| Status | How much pressure has it already had? | Past change, at state to national scale |
+
+Table: (\#tab:axes) The three axes of the framework
+
+**Why.** Status reflects past human impact, not how a species responds to a new pressure. Scoring it separately avoids counting past decline as sensitivity.
+
+**Limit.** [TODO]
+
+## Species and data {#data}
+
+**What we did.** [TODO: number of species by group, trait sources, occurrence sources, date accessed.]
+
+**Why.** [TODO: why these sources.]
+
+**Limit.** Trait data are not missing at random: semi-arid plants are under-represented in AusTraits. [TODO: how gaps were handled, and how many species this affected.]
+
+## Sensitivity scores {#sensitivity}
+
+**What we did.** Each trait was scored against a pressure only where a causal pathway links the two ([Appendix A](#app-rules)). [TODO: scoring tiers.]
+
+**Why.** [TODO: one sentence with the key citation.]
+
+**Limit.** [TODO]
+
+## Combining scores {#combine}
+
+**What we did.** Vulnerability follows the worst-scoring pathway, not the average. [TODO: confirm this is what the final RiskMap run uses.]
+
+**Why.** An average can hide a severe effect on one pathway behind low scores on the others.
+
+**Limit.** The result depends on a single pathway, so an error in that score carries straight through. [TODO: any check done.]
+
+## Exposure {#exposure}
+
+**What we did.** [TODO: inputs and method from the Exposure project.]
+
+**Why.** [TODO]
+
+**Limit.** [TODO]
+
+## Zoning {#zoning}
+
+**What we did.** [TODO: how scores become zones, with thresholds.]
+
+**Why.** [TODO: justify each threshold. Reviewers are likely to question this first.]
+
+**Limit.** [TODO: how far zones move if the thresholds change.]

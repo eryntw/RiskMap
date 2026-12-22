@@ -1,0 +1,24 @@
+# Results {#results}
+
+<!-- Lead with the map. One message per figure, stated in the sentence before it. Interpretation belongs in the discussion. -->
+
+## Zoning map {#zone-map}
+
+[TODO: one sentence stating what the map shows.]
+
+```{r zonemap, eval=FALSE, fig.cap="Zones for [development type] in [pilot area]"}
+# swap in the real target name, then remove eval=FALSE
+targets::tar_read(zone_map, store = store("riskmap"))
+```
+
+## Area in each zone {#zone-area}
+
+[TODO: table of area (km^2^) and percentage by zone, pilot area and development type.]
+
+## What drives the zones {#drivers}
+
+[TODO: the species, traits or pressures that most often set the score.]
+
+## Sensitivity to our choices {#robustness}
+
+[TODO: how much of the map changes under other thresholds or aggregation rules. Report tests that were not significant as well.]

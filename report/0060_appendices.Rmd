@@ -1,0 +1,11 @@
+# Appendices {#appendices}
+
+<!-- Detail a reviewer looks up instead of reading through. -->
+
+## Scoring rules by trait and pressure {#app-rules .appendix}
+
+[TODO: one row per trait and pressure: trait, pressure, pathway in one or two sentences, citation, scoring tiers.]
+
+## Species list {#app-species .appendix}
+
+[TODO: species, group, listing status, sensitivity, data confidence, zone-setting pathway.]

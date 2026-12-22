@@ -1,0 +1,23 @@
+# Aims and objectives {#aims}
+
+<!-- Half a page. Decision to be supported, then objectives. No literature review. -->
+
+[TODO: one paragraph on the planning decision this supports, and who makes it.]
+
+The objectives are to:
+
+1. score how sensitive each species of concern is to the pressures created by solar, wind and mining development
+2. estimate where those species are exposed to those pressures
+3. combine these with species status into no-go, application and go zones.
+
+## Scope {#scope}
+
+<!-- State exclusions here so reviewers do not have to ask. -->
+
+| Included | Not included | Why |
+|:---|:---|:---|
+| Solar, wind and mining | [TODO] | [TODO] |
+| Listed and regionally significant species | [TODO] | [TODO] |
+| [TODO: pilot area names] | [TODO] | [TODO] |
+
+Table: (\#tab:scope) Scope of the assessment

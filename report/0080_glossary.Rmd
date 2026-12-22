@@ -1,0 +1,9 @@
+# Glossary {#glossary}
+
+**Exposure** — where and how strongly a species would meet a pressure from a development
+
+**Sensitivity** — how strongly a species would be affected by a pressure, based on its own traits
+
+**Status** — how much pressure a species has already experienced, at state to national scale
+
+[TODO: go, application and no-go zones, using the wording in the planning policy.]

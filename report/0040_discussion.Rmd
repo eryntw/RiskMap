@@ -1,0 +1,17 @@
+# Discussion {#discussion}
+
+<!-- One to two pages. Do not repeat results. -->
+
+## How to use the zones {#use}
+
+[TODO: what each zone does and does not mean for a proponent or planner.]
+
+## Confidence and limitations {#limitations}
+
+<!-- Only limitations that could change a zone. Order by importance. -->
+
+| Limitation | Could it change a zone? | How it was handled |
+|:---|:---|:---|
+| [TODO] | [TODO] | [TODO] |
+
+Table: (\#tab:limits) Limitations that could affect the zones
