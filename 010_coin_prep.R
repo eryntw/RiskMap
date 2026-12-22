@@ -19,6 +19,13 @@ status_codes <- list(
   iucn_status = c(LC = 0L, NT = 1L, VU = 2L, EN = 3L, CR = 4L)
 )
 
+# indicators removed from both coins, with the reason -------
+# Removed here (not in ExposureTraits.xlsx) so the record stays with the code. Their iMeta rows are dropped as the sheets are read; sync_coinr_inputs() then drops their iData columns, and their reference-profile rows are ignored. Delete a line to bring an indicator back.
+removed_indicators <- c(
+  # Its parent aggregate (iucn_epbc) keeps epbc_status and iucn_status.
+  iucn_threat = "over-emphasized assessment effort"
+)
+
 # targets -------
 
 datadir <- "/mnt/envshare/data"
@@ -59,14 +66,17 @@ tar_plan(
              format = "file"
   ),
   
+  # removed_indicators are dropped here, for both groups
   tar_target(
     imeta_p,
-    readxl::read_excel(imeta_path, sheet = "iMeta_plant")
+    readxl::read_excel(imeta_path, sheet = "iMeta_plant") |>
+      dplyr::filter(!iCode %in% names(removed_indicators))
   ),
   
   tar_target(
     imeta_a,
-    readxl::read_excel(imeta_path, sheet = "iMeta_animal")
+    readxl::read_excel(imeta_path, sheet = "iMeta_animal") |>
+      dplyr::filter(!iCode %in% names(removed_indicators))
   ),
   
   #### iData ----
@@ -80,6 +90,24 @@ tar_plan(
   tar_target(sync_plant, sync_coinr_inputs(idata_p, imeta_p)),
   tar_target(sync_animal_imp, sync_coinr_inputs(idata_a_imp, imeta_a)),
   tar_target(sync_plant_imp, sync_coinr_inputs(idata_p_imp, imeta_p)),
+  
+  # removed indicators must be gone from every synced input
+  tar_target(check_removed, {
+    left <- purrr::map(
+      list(sync_animal = sync_animal, 
+           sync_plant = sync_plant,
+           sync_animal_imp = sync_animal_imp, 
+           sync_plant_imp = sync_plant_imp),
+      \(s) intersect(names(removed_indicators), c(s$iMeta$iCode, names(s$iData))))
+    left <- left[lengths(left) > 0]
+    if (length(left) > 0) {
+      stop("Removed indicators still present: ",
+           paste(names(left), purrr::map_chr(left, paste, collapse = ", "), 
+                 sep = ": ", collapse = "; "),
+           call. = FALSE)
+    }
+    TRUE
+  }),
   
   #### Record deficient species ----
   # species that had less than 10 records in the past 50 years
@@ -101,32 +129,31 @@ tar_plan(
   ),
   
   #### Reference species ----
-  # two per group (REF_<group>_yellow, REF_<group>_red); their vulnerability scores become the zone thresholds
+  # two per group and reference set (REF_<group>_<set>_yellow / _red); every ref_set in the profile table is added, and their vulnerability scores become the zone thresholds
   tarchetypes::tar_file_read(
     ref_profiles,
     "data/reference_profiles.csv",
     read_reference_profiles(!!.x)
   ),
-
-  # quantile rows (vq...) use the full Pressure population, not the imputed one,
-  # so the reference species are identical in the base and impute coins
-  tar_target(ref_values_a, 
-             resolve_reference_values(ref_profiles, 
+  
+  # quantile rows (vq...) use the full Pressure population, not the imputed one, so the reference species are identical in the base and impute coins
+  tar_target(ref_values_a,
+             resolve_reference_values(ref_profiles,
                                       "animal", pressure, status_codes)),
-  tar_target(ref_values_p, 
-             resolve_reference_values(ref_profiles, 
+  tar_target(ref_values_p,
+             resolve_reference_values(ref_profiles,
                                       "plant",  pressure, status_codes)),
   
-  # list($data, $diagnostics); check ref_rows_*$diagnostics$outside_range after tar_make():
-  # values outside the real species' range change their min-max scaling
+  # list($data, $diagnostics); check ref_rows_*$diagnostics$outside_range after tar_make(): values outside the real species' range change their min-max scaling.
+  # Only indicators still in iMeta are filled, so removed_indicators' profile rows are ignored.
   tar_target(
-    ref_rows_a, 
-    build_reference_rows(ref_values_a, 
+    ref_rows_a,
+    build_reference_rows(ref_values_a,
                          sync_animal$iData, "animal",
                          ind_cols = indicator_codes(sync_animal$iMeta))
   ),
-  tar_target(ref_rows_p, 
-             build_reference_rows(ref_values_p, 
+  tar_target(ref_rows_p,
+             build_reference_rows(ref_values_p,
                                   sync_plant$iData, "plant",
                                   ind_cols = indicator_codes(sync_plant$iMeta))
   ),
@@ -153,10 +180,10 @@ tar_plan(
     TRUE
   }),
   
-  # the reference species must survive make_coin_*() in every coin
+  # the reference species (every ref_set) must survive make_coin_*() in every coin
   tar_target(check_ref_units, {
-    ref_a <- paste0("REF_animal_", c("yellow", "red"))
-    ref_p <- paste0("REF_plant_", c("yellow", "red"))
+    ref_a <- ref_rows_a$data$uCode
+    ref_p <- ref_rows_p$data$uCode
     stopifnot(
       "REF_ rows missing from coin_a" = all(ref_a %in% coin_a$iData$uCode),
       "REF_ rows missing from coin_a_imp" = all(ref_a %in% coin_a_imp$iData$uCode),

@@ -99,3 +99,30 @@ agg$Data$Raw |> dplyr::filter(startsWith(uCode, "REF_")) |> dplyr::select(uCode,
 agg$Data$Treated |> dplyr::filter(startsWith(uCode, "REF_")) |> dplyr::select(uCode, sdm_area)
 tar_read(trans_wind_animal_baseline, store = tars$coin_build$store)   # flag_log_transform() output
 
+## Check if NA from iucn_threat stays NA through COINr steps ----
+library(dplyr)
+tars <- yaml::read_yaml("_targets.yaml")
+s010 <- tars$coin_prep$store
+s020 <- tars$coin_build$store
+
+## NA and zero counts for one column in one table (REF_ rows left out)
+na_count <- function(d, col, stage) {
+  if ("uCode" %in% names(d)) d <- dplyr::filter(d, !startsWith(as.character(uCode), "REF_"))
+  x <- d[[col]]
+  tibble::tibble(stage = stage, n = length(x), n_na = sum(is.na(x)), n_zero = sum(x == 0, na.rm = TRUE))
+}
+
+agg <- tar_read(agg_wind_animal_baseline, store = s020)
+res <- tar_read(results_all_animal, store = s020) |> dplyr::filter(scenario == "wind", variant == "baseline")
+
+bind_rows(
+  na_count(tar_read(pressure,    store = s010), "iucn_threat", "1 pressure (010 input)"),
+  na_count(tar_read(idata_a,     store = s010), "iucn_threat", "2 idata_a (after make_idata join)"),
+  na_count(tar_read(sync_animal, store = s010)$iData, "iucn_threat", "3 sync_animal"),
+  na_count(tar_read(coin_a,      store = s010)$iData, "iucn_threat", "4 coin_a (after make_coin_a)"),
+  na_count(agg$Data$Raw,         "iucn_threat", "5 020 Raw"),
+  na_count(agg$Data$Treated,     "iucn_threat", "6 020 Treated (log)"),
+  na_count(agg$Data$Normalised,  "iucn_threat", "7 020 Normalised"),
+  na_count(res,                  "score_iucn_threat_grp1", "8 results score_iucn_threat"),
+  na_count(res,                  "score_status",      "9 results score_status")
+)

@@ -1,10 +1,20 @@
+## reference_species.R ##
 ## Reference species: made-up species whose vulnerability scores become the zone thresholds.
 ##
 ## WHAT THEY ARE
-##   Two per species group:
-##     REF_<group>_yellow  the least vulnerable species that still belongs in the application zone
-##     REF_<group>_red     the least vulnerable species that still belongs in the no-go zone
-##   Each has one value per indicator, set in data/reference_profiles.csv by what the indicator means (category boundaries, IUCN criteria, documented cut-offs, Pressure, quantiles, or expert values). They are added to the coin inputs in 010 and go through exactly the same pipeline as real species (collapse_to_any, duplicate_branch, treatment, normalisation, aggregation). Their final vulnerability score in each scenario coin is that scenario's threshold, so the thresholds follow each scenario's stressors and weights.
+##   Two per species group and reference set:
+##     REF_<group>_<set>_yellow  the least vulnerable species that still belongs in the application zone
+##     REF_<group>_<set>_red     the least vulnerable species that still belongs in the no-go zone
+##   A reference set (column ref_set in the profile table, e.g. red50, red75) is one complete
+##   definition of yellow and red. Every set in the table is added to the coins together, so one
+##   020 run gives thresholds for all of them; 050 zones the sets listed in zoning: ref_sets:.
+##   To test another definition, add rows with a new ref_set name (letters and digits only).
+##   Each has one value per indicator, set in data/reference_profiles.csv by what the
+##   indicator means (category boundaries, IUCN criteria, documented cut-offs, Pressure
+##   quantiles, or expert values). They are added to the coin inputs in 010 and go through
+##   exactly the same pipeline as real species (collapse_to_any, duplicate_branch, treatment,
+##   normalisation, aggregation). Their final vulnerability score in each scenario coin is
+##   that scenario's threshold, so the thresholds follow each scenario's stressors and weights.
 ##
 ## WORKFLOW
 ##   In 010_coin_prep.R (before make_coin_*):
@@ -21,6 +31,8 @@
 ##     values themselves: for a Direction -1 indicator the red value is the LOWER one.
 ##   - "vq<p>" = a quantile of the full Pressure population counted from the least
 ##     vulnerable end. For Direction -1, vq0.25 is the raw 75th percentile.
+##     "vqnz<p>" = the same, using only non-zero values (for indicators where most
+##     species are 0, such as iucn_threat).
 ##   - The same rows go into the base and impute coins (quantiles come from `pressure`,
 ##     not `pressure_imp`), so imputation never moves the thresholds' definition.
 ##   - Add the rows BEFORE collapse_to_any(): it passes their fractional child values
@@ -40,10 +52,11 @@
 #' Steps:
 #'   1. read every column as text (values mix numbers, labels and "vq" quantiles)
 #'   2. check the required columns are there
-#'   3. check each group x iCode appears once
+#'   3. ref_set: one set "base" if the column is missing; names letters and digits only
+#'   4. check each ref_set x group x iCode appears once
 #'
 #' @param path path to the profile csv
-#' @return tibble, one row per group x iCode, `direction` as integer
+#' @return tibble, one row per ref_set x group x iCode, `direction` as integer
 read_reference_profiles <- function(path) {
   p <- readr::read_csv(path, col_types = readr::cols(.default = readr::col_character()))
   
@@ -53,9 +66,18 @@ read_reference_profiles <- function(path) {
     stop("reference profiles missing column(s): ", paste(miss, collapse = ", "), call. = FALSE)
   }
   
-  dup <- p |> dplyr::count(.data$group, .data$iCode) |> dplyr::filter(.data$n > 1)
+  ## one set called "base" if the table has no ref_set column ##
+  if (!"ref_set" %in% names(p)) p$ref_set <- "base"
+  bad <- unique(p$ref_set[!grepl("^[A-Za-z0-9]+$", p$ref_set)])
+  if (length(bad) > 0) {
+    stop("ref_set names must be letters and digits only (they go into uCodes and file names): ",
+         paste(bad, collapse = ", "), call. = FALSE)
+  }
+  
+  dup <- p |> dplyr::count(.data$ref_set, .data$group, .data$iCode) |> dplyr::filter(.data$n > 1)
   if (nrow(dup) > 0) {
-    stop("Duplicated group x iCode rows: ", paste(dup$iCode, collapse = ", "), call. = FALSE)
+    stop("Duplicated ref_set x group x iCode rows: ",
+         paste(dup$ref_set, dup$group, dup$iCode, sep = "/", collapse = ", "), call. = FALSE)
   }
   
   dplyr::mutate(p, direction = as.integer(.data$direction))
@@ -70,7 +92,8 @@ read_reference_profiles <- function(path) {
 #' Steps:
 #'   1. keep the group's rows
 #'   2. convert each yellow / red entry with ref_resolve_one():
-#'        number -> as is; NA -> NA; "vq<p>" -> Pressure quantile; label -> status code
+#'        number -> as is; NA -> NA; "vq<p>" / "vqnz<p>" -> Pressure quantile (all /
+#'        non-zero values); label -> status code
 #'
 #' @param profiles      output of read_reference_profiles()
 #' @param group         "animal" or "plant"
@@ -78,7 +101,7 @@ read_reference_profiles <- function(path) {
 #'                      named by iCode; needed only for "vq" entries
 #' @param status_codes  named list per iCode of label -> code,
 #'                      e.g. list(epbc_status = c(CD = 1L, VU = 2L, EN = 3L, CR = 4L))
-#' @return tibble: group, iCode, direction, basis, yellow, red
+#' @return tibble: ref_set, group, iCode, direction, basis, yellow, red (every ref_set)
 resolve_reference_values <- function(profiles, group, quantile_data = NULL, status_codes = list()) {
   gp <- group
   p <- dplyr::filter(profiles, .data$group == gp)
@@ -91,7 +114,7 @@ resolve_reference_values <- function(profiles, group, quantile_data = NULL, stat
   
   p |>
     dplyr::mutate(yellow = resolve_col("yellow_value"), red = resolve_col("red_value")) |>
-    dplyr::select("group", "iCode", "direction", "basis", "yellow", "red")
+    dplyr::select("ref_set", "group", "iCode", "direction", "basis", "yellow", "red")
 }
 
 #' Helper for step 2: convert one profile entry to a number
@@ -103,14 +126,20 @@ ref_resolve_one <- function(value, iCode, direction, quantile_data, status_codes
   if (is.na(v) || v %in% c("", "NA")) return(NA_real_)
   
   ## Pressure quantile counted toward the vulnerable end ##
-  if (grepl("^vq[0-9.]+$", v)) {
-    p <- as.numeric(sub("^vq", "", v))
+  ## vq<p>: all values; vqnz<p>: non-zero values only (for indicators where most species
+  ## are 0, e.g. iucn_threat, so the quantiles don't all collapse to 0)
+  if (grepl("^vq(nz)?[0-9.]+$", v)) {
+    nonzero <- startsWith(v, "vqnz")
+    p <- as.numeric(sub("^vq(nz)?", "", v))
     if (is.null(quantile_data) || !iCode %in% names(quantile_data)) {
       stop("'", v, "' for ", iCode, " needs a column '", iCode,
            "' in quantile_data (the Pressure table).", call. = FALSE)
     }
+    x <- quantile_data[[iCode]]
+    if (nonzero) x <- x[!is.na(x) & x != 0]
+    if (length(x) == 0) stop("No non-zero values of ", iCode, " in quantile_data.", call. = FALSE)
     raw_p <- if (direction == -1) 1 - p else p
-    return(unname(stats::quantile(quantile_data[[iCode]], raw_p, na.rm = TRUE)))
+    return(unname(stats::quantile(x, raw_p, na.rm = TRUE)))
   }
   
   ## plain number ##
@@ -138,7 +167,7 @@ ref_resolve_one <- function(value, iCode, direction, quantile_data, status_codes
 #'      (e.g. dispersal_grp1) take the value of their base iCode
 #'   3. stop if an indicator has no profile, or yellow / red are the wrong way round
 #'      for its direction
-#'   4. build REF_<group>_yellow and REF_<group>_red
+#'   4. build REF_<group>_<set>_yellow and REF_<group>_<set>_red for every ref_set
 #'   5. list values outside the real species' observed range (diagnostics)
 #'
 #' @param ref_values   output of resolve_reference_values() for this group
@@ -148,7 +177,7 @@ ref_resolve_one <- function(value, iCode, direction, quantile_data, status_codes
 #'                     every numeric column except id_cols. Other columns stay NA.
 #' @param id_cols      id columns, never filled from profiles
 #' @param suffix_regex suffix added by duplicate_branch()
-#' @return list($data = 2-row tibble, $diagnostics = list(outside_range))
+#' @return list($data = 2 rows per ref_set, $diagnostics = list(outside_range))
 build_reference_rows <- function(ref_values, iData, group,
                                  ind_cols = NULL,
                                  id_cols = c("uCode", "uName"),
@@ -165,24 +194,30 @@ build_reference_rows <- function(ref_values, iData, group,
   
   ## step 2: column -> profile iCode ##
   base <- sub(suffix_regex, "", ind_cols)
+  sets <- unique(ref_values$ref_set)
   
-  ## step 3: checks ##
-  no_profile <- ind_cols[!base %in% ref_values$iCode]
-  if (length(no_profile) > 0) {
-    stop("iData column(s) with no reference profile: ", paste(no_profile, collapse = ", "), call. = FALSE)
+  ## step 3: checks (per set) ##
+  for (st in sets) {
+    no_profile <- ind_cols[!base %in% ref_values$iCode[ref_values$ref_set == st]]
+    if (length(no_profile) > 0) {
+      stop("ref_set '", st, "': iData column(s) with no reference profile: ",
+           paste(no_profile, collapse = ", "), call. = FALSE)
+    }
   }
   ref_check_order(ref_values)
   
-  ## step 4: rows ##
-  make_row <- function(zone) {
-    vals <- ref_values[[zone]][match(base, ref_values$iCode)]
+  ## step 4: rows, two per set ##
+  make_row <- function(st, zone) {
+    rv <- ref_values[ref_values$ref_set == st, ]
+    vals <- rv[[zone]][match(base, rv$iCode)]
     tibble::tibble(
-      uCode = paste0("REF_", group, "_", zone),
-      uName = paste0("Reference ", zone, " (", group, ")"),
+      uCode = paste("REF", group, st, zone, sep = "_"),
+      uName = paste0("Reference ", zone, " (", group, ", ", st, ")"),
       !!!stats::setNames(as.list(vals), ind_cols),
     )
   }
-  rows <- dplyr::bind_rows(make_row("yellow"), make_row("red"))
+  rows <- purrr::map(sets, \(st) dplyr::bind_rows(make_row(st, "yellow"), make_row(st, "red"))) |>
+    purrr::list_rbind()
   
   ## step 5: diagnostics ##
   list(data = rows, diagnostics = list(outside_range = ref_outside_range(rows, iData, ind_cols)))
@@ -200,7 +235,7 @@ ref_check_order <- function(ref_values) {
                     (.data$direction == -1 & .data$yellow < .data$red))
   if (nrow(wrong_way) > 0) {
     stop("Yellow and red are the wrong way round for the direction of: ",
-         paste(wrong_way$iCode, collapse = ", "), call. = FALSE)
+         paste(wrong_way$ref_set, wrong_way$iCode, sep = "/", collapse = ", "), call. = FALSE)
   }
   invisible(TRUE)
 }
@@ -212,7 +247,8 @@ ref_outside_range <- function(rows, iData, ind_cols) {
     x <- iData[[col]]
     if (all(is.na(x))) return(NULL)
     rng <- range(x, na.rm = TRUE)
-    tibble::tibble(column = col, zone = sub("^REF_[^_]+_", "", rows$uCode),
+    tibble::tibble(column = col, ref_set = ref_parse(rows$uCode)$ref_set,
+                   zone = ref_parse(rows$uCode)$zone,
                    value = rows[[col]], real_min = rng[1], real_max = rng[2]) |>
       dplyr::filter(!is.na(.data$value), .data$value < .data$real_min | .data$value > .data$real_max)
   }) |>
@@ -251,11 +287,11 @@ add_reference_rows <- function(inputs, ref_rows) {
 #' Split a 020 results table into real species and thresholds
 #'
 #' Steps:
-#'   1. mark REF_ rows
-#'   2. thresholds: one row per `keys` combination (group x scenario x variant), with
-#'      t_yellow and t_red from `score_col`. Only `keys` identify a row, so any other
-#'      per-species column in results (counts, notes) can't split a threshold pair
-#'   3. stop if a key combination has more than one score for the same reference species
+#'   1. mark REF_ rows and read their ref_set and zone from the uCode
+#'   2. thresholds: one row per `keys` combination (group x scenario x variant) and ref_set,
+#'      with t_yellow and t_red from `score_col`. Only keys + ref_set identify a row, so any
+#'      other per-species column in results (counts, notes) can't split a threshold pair
+#'   3. stop if a combination has more than one score for the same reference species
 #'   4. species: the remaining rows
 #'
 #' @param results   results_all_animal / results_all_plant (or any table with uCode + score_col)
@@ -266,21 +302,35 @@ split_reference_results <- function(results, score_col = "score_vuln",
                                     keys = c("group", "scenario", "variant")) {
   keys <- intersect(keys, names(results))
   is_ref <- startsWith(as.character(results$uCode), "REF_")
+  parsed <- ref_parse(results$uCode[is_ref])
   
   refs <- results[is_ref, ] |>
     dplyr::transmute(
       dplyr::across(dplyr::all_of(keys)),
-      zone = paste0("t_", sub("^REF_[^_]+_", "", .data$uCode)),
+      ref_set = parsed$ref_set,
+      zone = paste0("t_", parsed$zone),
       value = .data[[score_col]],
     )
   
-  dup <- dplyr::count(refs, dplyr::across(dplyr::all_of(c(keys, "zone")))) |> dplyr::filter(.data$n > 1)
+  dup <- dplyr::count(refs, dplyr::across(dplyr::all_of(c(keys, "ref_set", "zone")))) |>
+    dplyr::filter(.data$n > 1)
   if (nrow(dup) > 0) {
     stop("More than one score for the same reference species in ", nrow(dup),
-         " coin(s); first: ", paste(unlist(dup[1, c(keys, "zone")]), collapse = " / "),
+         " coin(s); first: ", paste(unlist(dup[1, c(keys, "ref_set", "zone")]), collapse = " / "),
          ". Check results for duplicated REF_ rows.", call. = FALSE)
   }
   
   thresholds <- tidyr::pivot_wider(refs, names_from = "zone", values_from = "value")
   list(species = results[!is_ref, ], thresholds = thresholds)
+}
+
+#' Read group, ref_set and zone from reference-species uCodes
+#' REF_<group>_<set>_<zone>; the older REF_<group>_<zone> gives ref_set "base".
+ref_parse <- function(uCode) {
+  parts <- strsplit(as.character(uCode), "_", fixed = TRUE)
+  tibble::tibble(
+    group   = purrr::map_chr(parts, \(x) x[2]),
+    ref_set = purrr::map_chr(parts, \(x) if (length(x) >= 4) paste(x[3:(length(x) - 1)], collapse = "_") else "base"),
+    zone    = purrr::map_chr(parts, \(x) x[length(x)]),
+  )
 }

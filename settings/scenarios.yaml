@@ -130,12 +130,22 @@ zoning:
   groups: [animal, plant]
   regions: [usg, bp]
   map_pattern: "^vuln_{scenario}_{group}_{region}\\.tif$"   # 030 file names
-  out_dir: output/zone
+  # Output folder name; 050 puts it next to riskmap_tiff and riskmap_tiff_epbc
+  # (zone tifs in <folder>/tif, csv tables in <folder>)
+  out_folder: riskmap_tiff_zone
+
+  # Reference sets to zone and map (ref_set column in data/reference_profiles.csv).
+  # The first is the main result; the others are compared with it.
+  #   red50: red halfway towards vulnerable (Moderate on every trait, VU)
+  #   red75: red three quarters of the way (earlier definition, EN); same yellow as red50
+  # To test another definition, add rows with a new ref_set name to the profile table
+  # (letters and digits only), rerun 010 and 020, and list it here.
+  ref_sets: [red50, red75]
 
   # Final species zone from its Exposure zone (rows) and Status zone (columns).
   # Each row lists the zone for Status = go, application, no_go.
   # Default: symmetric, adding the two zone codes (go 1, application 2, no_go 3).
   risk_matrix:
-    go:          [go, application, application]
+    go:          [go,          application, application]
     application: [application, application, no_go]
-    no_go:       [application, no_go, no_go]
+    no_go:       [application, no_go,       no_go]

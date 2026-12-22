@@ -1,6 +1,6 @@
-#' Thresholds per group x scenario x variant x branch from the reference species.
+#' Thresholds per group x scenario x variant x reference set x branch from the reference species.
 #' It turns the reference species' scores in the 020 results into one row of thresholds
-#' per species group x scenario x variant x branch, and marks any row that can't be used.
+#' per species group x scenario x variant x ref_set x branch, and marks any row that can't be used.
 #'
 #' Branches: the final vulnerability score (vuln) and its two parts (exposure, status).
 #' The zoning rule (classify_species_zones()) judges Exposure and Status separately, each

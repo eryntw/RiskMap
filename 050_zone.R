@@ -3,16 +3,16 @@
 ## results_020 is a global object, so targets re-checks it on every run and reruns the zone
 ## targets when 020's results change.
 ##
-##   zone_thresholds  t_yellow / t_red per group x scenario x variant x branch
-##                    (branch = vuln, exposure, status; reference species scores)
-##   zone_species     every real species: zone per branch, final zone read from the risk
+##   zone_thresholds  t_yellow / t_red per group x scenario x variant x ref_set x branch
+##                    (branch = vuln, exposure, status; reference species scores; every
+##                    reference set in data/reference_profiles.csv)
+##   zone_species     every real species x ref_set (zoning: ref_sets:): zone per branch,
+##                    final zone read from the risk
 ##                    matrix (Exposure zone x Status zone, settings zoning: risk_matrix:),
 ##                    and the driver (exposure / status / both); the averaged zone_vuln is
 ##                    kept for comparison
 ##   vuln_tifs_*      030 maps for one scenario x region x variant (file targets)
-##   zone_tifs_*      zone map per group + merged map (most restrictive zone per pixel)
-##                    NOTE: these classify the 030 vulnerability maps, so they show zone_vuln,
-##                    not yet the risk matrix (see zone_species for that)
+##   zone_tifs_*      zone map per group + merged map (most restrictive zone per pixel), per ref_set. *NOTE: these classify the 030 vulnerability maps, so they show zone_vuln, not yet the risk matrix (see zone_species for that)
 ##   zone_area        area and share of each zone in every map
 ##   zone_csv         thresholds, species zones, areas and the risk matrix used, as csv
 
@@ -40,19 +40,23 @@ store_020 <- tars$coin_build$store
 ## zoning settings; 030 maps live in riskmap_tiff/<variant>/ next to the mapsdm store ##
 zoning <- settings$zoning
 zoning$map_dir <- fs::path(tars$mapsdm$store, "..", "riskmap_tiff", "{variant}")
+## outputs go next to riskmap_tiff and riskmap_tiff_epbc ##
+zoning$out_dir <- fs::path_norm(fs::path(tars$mapsdm$store, "..", zoning$out_folder))
 
-## one map set per scenario x region x variant mapped in 030 (settings$maps$variants) ##
+## one map set per scenario x region x variant mapped in 030 (settings$maps$variants)
+## x reference set (zoning$ref_sets; the first is the main one) ##
 zone_values <- tidyr::expand_grid(
   scenario = names(settings$scenarios),
   region   = unlist(zoning$regions),
   variant  = unlist(settings$maps$variants),
+  ref_set  = unlist(zoning$ref_sets),
 )
 
 ## zone maps (defined outside tar_plan so zone_area can combine them) ------
 zone_maps <- tar_map(
   values = zone_values,
   
-  # 030 maps for one scenario x region x variant (file targets)
+  # 030 maps for one scenario x region x variant (file targets; the same files for every ref_set)
   tar_target(
     vuln_tifs,
     purrr::map_chr(unlist(zoning$groups),
@@ -66,7 +70,7 @@ zone_maps <- tar_map(
   tar_target(
     zone_tifs,
     make_zone_maps(vuln_tifs, unlist(zoning$groups), zone_thresholds,
-                   scenario, region, variant, zoning$out_dir),
+                   scenario, region, variant, ref_set, zoning$out_dir),
     format = "file"
   )
 )
@@ -79,12 +83,13 @@ results_020 <-
 tar_plan(
   
   ## zone targets ------
-  # t_yellow / t_red per group, scenario, variant and branch (vuln, exposure, status)
+  # t_yellow / t_red per group, scenario, variant, ref_set and branch (vuln, exposure, status)
   tar_target(zone_thresholds, get_zone_thresholds(results_020)),
   
   # every real species: zone per branch, final zone from the risk matrix, and driver
   tar_target(zone_species,
-             classify_species_zones(results_020, zone_thresholds, zoning$risk_matrix)),
+             classify_species_zones(results_020, zone_thresholds, zoning$risk_matrix,
+                                    ref_sets = unlist(zoning$ref_sets))),
   
   ## zone maps ------
   zone_maps,
