@@ -21,7 +21,6 @@ make_coin_p <- function(sync, rd) {
       iMeta = x$iMeta, iData = x$iData,
       branch_root = "specialisation", new_parent = "pollution", suffix = "_po"
     ))() |>
-    remove_branch("iucn_status") |>
     remove_units(rd)
 }
 
@@ -38,7 +37,6 @@ make_coin_a <- function(sync, rd) {
       iMeta = x$iMeta, iData = x$iData,
       branch_root = "ubag_tolerance", new_parent = "pollution", suffix = "_po"
     ))() |>
-    remove_branch("iucn_status") |>
     collapse_to_any("irreplace_feature") |>
     remove_units(rd)
 }
