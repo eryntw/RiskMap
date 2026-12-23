@@ -1,4 +1,4 @@
-## Species coverage reporting (general; used by 030 and 040, picked up by tar_source()) ##
+## Species coverage reporting (general; used by 030 and 050, picked up by tar_source()) ##
 
 # columns that may hold the species name, in order of preference
 taxon_candidates <- c("taxa", "uCode", "species", "sa_taxa", "search_term")
@@ -31,7 +31,7 @@ taxa_of <- function(tbl, col = NULL) {
 # final     NAMED LIST of `final` SDM tables, one per boundary (sdm_tables in 030)
 # sdm_meta  SDM metadata (prep_sdm_meta())
 # matched   scores matched to SDMs (vuln_sdm_tbl)
-# mapped    rows actually used for maps (defaults to `matched`; epbc_sdm_tbl in 040)
+# mapped    rows actually used for maps (defaults to `matched`; epbc_sdm_tbl in 050)
 # species   optional subset to report on (e.g. EPBC species); default = all of pressure
 # cols      named list overriding species column names, e.g. list(coins = "uCode")
 # Any table left NULL is skipped: its in_* column is NA and its step is not tested.

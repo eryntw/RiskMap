@@ -20,7 +20,7 @@ source("R/prepare_inputs/ref_species.functions.R")
 tars <- yaml::read_yaml("_targets.yaml")
 store_010 <- tars$coin_prep$store
 store_020 <- tars$coin_build$store
-store_050 <- tars$zone$store          # change `zone` to the name of the 050 project in _targets.yaml
+store_040 <- tars$zone$store          # change `zone` to the name of the 050 project in _targets.yaml
 
 ## helpers ##
 
@@ -131,8 +131,8 @@ aggd_p |> dplyr::filter(!column %in% norm_p$column) |> print(n = Inf)
 ## Expect every row valid (one row per group x scenario x variant x ref_set x branch).
 ## pct_below_* = share of real species scoring below each threshold, per branch, i.e. where
 ## the thresholds sit in the species distribution.
-zone_thresholds <- tar_read(zone_thresholds, store = store_050)
-zone_species    <- tar_read(zone_species,    store = store_050)
+zone_thresholds <- tar_read(zone_thresholds, store = store_040)
+zone_species    <- tar_read(zone_species, store = store_040)
 dplyr::filter(zone_thresholds, !valid)
 
 branch_scores <- zone_species |>

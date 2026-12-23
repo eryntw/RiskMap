@@ -1,5 +1,5 @@
 ## map_variants.R ##
-## Helpers shared by 030_mapsdm.R and 040_map_epbc.R for mapping more than
+## Helpers shared by 030_mapsdm.R and 050_map_epbc.R for mapping more than
 ## one coin variant (e.g. baseline and impute).
 
 ## read_map_results ##

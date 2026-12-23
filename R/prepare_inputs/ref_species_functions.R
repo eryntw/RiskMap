@@ -7,7 +7,7 @@
 ##     REF_<group>_<set>_red     the least vulnerable species that still belongs in the no-go zone
 ##   A reference set (column ref_set in the profile table, e.g. red50, red75) is one complete
 ##   definition of yellow and red. Every set in the table is added to the coins together, so one
-##   020 run gives thresholds for all of them; 050 zones the sets listed in zoning: ref_sets:.
+##   020 run gives thresholds for all of them; 040 zones the sets listed in zoning: ref_sets:.
 ##   To test another definition, add rows with a new ref_set name (letters and digits only).
 ##   Each has one value per indicator, set in data/reference_profiles.csv by what the
 ##   indicator means (category boundaries, IUCN criteria, documented cut-offs, Pressure
@@ -22,7 +22,7 @@
 ##     2. resolve_reference_values()  turn every profile entry into a number, per group
 ##     3. build_reference_rows()      make two rows with the same columns as iData
 ##     4. add_reference_rows()        append them to the sync_coinr_inputs() list
-##   In 050_zone.R (after 020):
+##   In 040_zone.R (after 020):
 ##     5. split_reference_results()   separate real species from the thresholds
 ##
 ## NOTES
