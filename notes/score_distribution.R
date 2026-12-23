@@ -74,5 +74,5 @@ purrr::pwalk(gv, \(group, variant) print(plot_exposure_status(scores, group, var
 dev.off()
 
 ## single plots on screen, e.g. ##
-## plot_score_density(scores, "animal", "impute")
+## plot_score_density(scores, "plant", "impute")
 ## plot_exposure_status(scores, "plant", "baseline", region = "usg")

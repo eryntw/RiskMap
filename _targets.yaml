@@ -13,6 +13,12 @@ mapepbc:
 zone:
   script: ../RiskMap/050_zone.R
   store: ../../out/RiskMap/aus_imcra_prov_dissolve______0__P50Y__sa_br_dissolve/30__30__P1Y__species--subspecies/zone
+report_prep:
+  script: ../RiskMap/080_report_prep.R
+  store: ../../out/RiskMap/aus_imcra_prov_dissolve______0__P50Y__sa_br_dissolve/30__30__P1Y__species--subspecies/report_prep
+report:
+  script: ../RiskMap/090_report.R
+  store: ../../out/RiskMap/aus_imcra_prov_dissolve______0__P50Y__sa_br_dissolve/30__30__P1Y__species--subspecies/report
 RecExtract:
   RecExtr:
     script: ../RecExtract/010_RecExtr.R

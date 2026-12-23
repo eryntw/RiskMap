@@ -1,0 +1,14 @@
+delete_merged_file: yes
+edit: https =//github.com/dew-landscapes/RiskMap/edit/master/%s
+rmd_files:
+- index.Rmd
+- 0010_aims.Rmd
+- 0020_methodology.Rmd
+- 0030_results.Rmd
+- 0040_discussion.Rmd
+- 0050_conclusions.Rmd
+- 0060_appendices.Rmd
+- 0070_units.Rmd
+- 0080_glossary.Rmd
+- 0090_references.Rmd
+repo: git@github.com:eryntw/RiskMap.git

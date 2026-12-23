@@ -53,7 +53,7 @@ scenarios:
       drop: [pv, pollution]
       weights: {habconvert: 2, turbine: 2}
     plant:
-      drop: [pollution]
+      drop: [pollution, herbivore]
       weights: {}
 
   solar:
@@ -61,7 +61,7 @@ scenarios:
       drop: [turbine, pollution]
       weights: {vegclear: 2, fragment: 2}
     plant:
-      drop: [pollution]
+      drop: [pollution, herbivore]
       weights: {}
 
   mine:
@@ -69,7 +69,7 @@ scenarios:
       drop: [pv, turbine, habconvert]
       weights: {vegclear: 2, pollution: 2}
     plant:
-      drop: []
+      drop: [herbivore]
       weights: {vegclear: 2, iasplant: 2}
 
 
