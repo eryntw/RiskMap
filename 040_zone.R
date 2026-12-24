@@ -1,7 +1,8 @@
 ## Zoning: go (green) / application (yellow) / no-go (red), per species group, then merged.
-## Separate project from 020: reads results_all_animal / results_all_plant from tars$coin_build$store.
-## results_020 is a global object, so targets re-checks it on every run and reruns the zone
-## targets when 020's results change.
+## Separate project from 020: reads results_all_animal / results_all_plant from tars$coin_build$store,
+## and the matched score/SDM table (vuln_sdm_tbl) from 030's store.
+## results_020 and vuln_sdm_all are global objects, so targets re-checks them on every run and
+## reruns the zone targets when 020's or 030's results change.
 ##
 ##   zone_thresholds  t_yellow / t_red per group x scenario x variant x ref_set x branch
 ##                    (branch = vuln, exposure, status; reference species scores; every
@@ -12,7 +13,8 @@
 ##                    and the driver (exposure / status / both); the averaged zone_vuln is
 ##                    kept for comparison
 ##   vuln_tifs_*      030 maps for one scenario x region x variant (file targets)
-##   zone_tifs_*      zone map per group + merged map (most restrictive zone per pixel), per ref_set. *NOTE: these classify the 030 vulnerability maps, so they show zone_vuln, not yet the risk matrix (see zone_species for that)
+##   zone_sdm_*       the species on one zone map set: SDM path and final zone code (1-3)
+##   zone_tifs_*      zone map per group + merged map, per ref_set: each pixel takes the most restrictive final zone (risk matrix) among the species predicted there
 ##   zone_area        area and share of each zone in every map
 ##   zone_csv         thresholds, species zones, areas and the risk matrix used, as csv
 
@@ -65,12 +67,20 @@ zone_maps <- tar_map(
     format = "file"
   ),
   
+  # species on this map set, with SDM path and final zone (risk matrix) as a code
+  tar_target(
+    zone_sdm,
+    zone_sdm_rows(vuln_sdm_all, zone_species, zone_thresholds,
+                  scenario, region, variant, ref_set)
+  ),
+  
   # zone map per group + merged map (most restrictive zone per pixel);
-  # uses the vulnerability thresholds (branch == "vuln")
+  # vuln_tifs only checks the grid and triggers a redraw when 030's maps change
   tar_target(
     zone_tifs,
-    make_zone_maps(vuln_tifs, unlist(zoning$groups), zone_thresholds,
-                   scenario, region, variant, ref_set, zoning$out_dir),
+    make_zone_maps(zone_sdm, vuln_tifs, unlist(zoning$groups),
+                   scenario, region, variant, ref_set, zoning$out_dir,
+                   chunk_size = 100, memfrac = 0.5 / n_workers),
     format = "file"
   )
 )
@@ -79,6 +89,11 @@ zone_maps <- tar_map(
 results_020 <-
   dplyr::bind_rows(tar_read(results_all_animal, store = store_020),
                    tar_read(results_all_plant,  store = store_020))
+
+## 030 species x SDM table: one set of rows per map variant (column `variant`) ------
+vuln_sdm_all <- tar_read(vuln_sdm_tbl, store = tars$mapsdm$store)
+stopifnot("re-run 030 first: vuln_sdm_tbl has no variant column" =
+            "variant" %in% names(vuln_sdm_all))
 
 tar_plan(
   

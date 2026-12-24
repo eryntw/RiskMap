@@ -1,17 +1,12 @@
 ## Vulnerability and zone maps for EPBC-listed (threatened) species only. Runs after 040.
-## Reuses the matched score/SDM table from 030, so species scores are identical to the
-## all-species maps (per variant), and the zone thresholds from 040, so EPBC zones are judged
-## by exactly the same reference species as the all-species zones. The maps show the zoning
-## that EPBC species alone would trigger.
+## Reuses the matched score/SDM table from 030, so species scores are identical to the all-species maps (per variant), and the species zones from 040, so EPBC zones are judged by exactly the same reference species and risk matrix as the all-species zones. The maps show the zoning that EPBC species alone would trigger.
 ##
 ##   epbc_sdm / epbc_sdm_tbl   030's score/SDM table filtered to EPBC-listed species
 ##   epbc_coverage(_csv)       where each EPBC species drops out (baseline only)
 ##   epbc_map_*                vulnerability map per scenario x group x region x variant
 ##                             (riskmap_tiff_epbc/<variant>/)
-##   epbc_zone_tifs_*          zone map per group + merged map, per scenario x region x variant
-##                             x ref_set, from the EPBC vulnerability maps
-##                             (<zoning out_folder>_epbc/tif/); like 040's maps these show the
-##                             averaged zone_vuln, not yet the risk matrix
+##   epbc_zone_sdm_*           the EPBC species on one zone map set: SDM path and final zone code (1-3)
+##   epbc_zone_tifs_*          zone map per group + merged map, per scenario x region x variant x ref_set (<zoning out_folder>_epbc/tif/); like 040's maps, each pixel takes the most restrictive final zone (risk matrix) among the EPBC species predicted there
 ##   epbc_zone_species         040's species zones for EPBC-listed species
 ##   epbc_zone_area            area and share of each zone in every EPBC zone map
 ##   epbc_zone_csv             EPBC species zones and zone areas as csv
@@ -58,13 +53,9 @@ stopifnot("re-run 040 first: zone_thresholds has no ref_set column" =
             "ref_set" %in% names(zone_thresholds))
 
 ## Inputs for the coverage report ----
-store_sdm <- tars$envPIA$summarise$store # boundary 1
-sdm_tables <- list(
-  usg = tar_read(summary_table, store = store_sdm),
-  bp  = tar_read(summary_table, store = fs::path(store_sdm, "..", "..",
-                                                 "pia__boundary__2__0__50000/summarise"))
-)
-sdm_meta <- prep_sdm_meta(sdm_tables)
+# both are targets in 030, so the SDM stores are only named there
+sdm_tables <- tar_read(sdm_tables, store = tars$mapsdm$store)   # list named by region (usg, bp)
+sdm_meta   <- tar_read(sdm_meta,   store = tars$mapsdm$store)
 stopifnot("zoning$regions must match the names of sdm_tables" = all(regions %in% names(sdm_tables)))
 
 # coverage report: baseline only (species presence does not depend on variant)
@@ -89,8 +80,7 @@ grid <- purrr::imap(settings$scenarios, \(by_group, scn) {
   tidyr::crossing(region = regions, map_variant = map_variants)
 
 ## zone maps: one set per scenario x region x variant x ref_set; `epbc_tifs` holds the
-## names of that set's epbc_map_* targets (one per group, in the order of `groups`), so
-## targets tracks them as dependencies
+## names of that set's epbc_map_* targets (one per group, in the order of `groups`), so targets tracks them as dependencies
 zone_grid <- tidyr::expand_grid(
   scenario = unique(grid$scenario),
   region   = regions,
@@ -117,10 +107,20 @@ epbc_ucodes <- pressure |>
 epbc_zone_maps <- tar_map(
   values = zone_grid,
   names  = c(scenario, region, variant, ref_set),
+  
+  # EPBC species on this map set, with SDM path and final zone (risk matrix) as a code
+  tar_target(
+    epbc_zone_sdm,
+    zone_sdm_rows(epbc_sdm_tbl, zone_species, zone_thresholds,
+                  scenario, region, variant, ref_set)
+  ),
+  
+  # epbc_tifs only checks the grid and triggers a redraw when the EPBC maps change
   tar_target(
     epbc_zone_tifs,
-    make_zone_maps(epbc_tifs, groups, zone_thresholds,
-                   scenario, region, variant, ref_set, zone_out_dir),
+    make_zone_maps(epbc_zone_sdm, epbc_tifs, groups,
+                   scenario, region, variant, ref_set, zone_out_dir,
+                   chunk_size = 100, memfrac = 0.5 / n_workers),
     format = "file"
   )
 )
@@ -171,7 +171,7 @@ tar_plan(
     )
   ),
   
-  #### Zone maps from the EPBC vulnerability maps, with 040's thresholds ----
+  #### Zone maps from 040's species zones (risk matrix) ----
   epbc_zone_maps,
   
   # zone areas for every EPBC zone map

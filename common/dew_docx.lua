@@ -1,4 +1,4 @@
--- Word only: match headings and captions to the DEW technical report template.
+-- Word only: match headings, captions and table widths to the DEW technical report template.
 if not FORMAT:match("docx") then return {} end
 
 -- "# Title {-}" gets the unnumbered style; "## Title {.appendix}" gets A., B., ...
@@ -33,6 +33,49 @@ local function fix_caption(el)
   return el
 end
 
-function Table(t) return fix_caption(t) end
+-- Full-width tables with columns sized to their contents, so words do not split
+local function fit_columns(t)
+  local n, longest_word, longest_cell = #t.colspecs, {}, {}
+  for j = 1, n do longest_word[j], longest_cell[j] = 1, 1 end
+
+  local function measure(rows, scale)
+    for _, row in ipairs(rows) do
+      if #row.cells ~= n then return false end -- merged cells: leave alone
+      for j, cell in ipairs(row.cells) do
+        local text = pandoc.utils.stringify(cell.contents)
+        longest_cell[j] = math.max(longest_cell[j], scale * (utf8.len(text) or #text))
+        for word in text:gmatch("%S+") do
+          longest_word[j] = math.max(longest_word[j], scale * (utf8.len(word) or #word))
+        end
+      end
+    end
+    return true
+  end
+
+  if not measure(t.head.rows, 1.15) then return t end -- header is bold, so wider
+  for _, body in ipairs(t.bodies) do
+    if not measure(body.body, 1) then return t end
+  end
+
+  -- each column gets its longest word, then a share of the space left (about
+  -- 90 characters fit across the page)
+  local used, wanted = 0, 0
+  for j = 1, n do
+    used = used + longest_word[j] + 3
+    wanted = wanted + longest_cell[j] - longest_word[j]
+  end
+  local spare = math.max(90 - used, 0)
+  local widths, total = {}, 0
+  for j = 1, n do
+    local share = wanted > 0 and spare * (longest_cell[j] - longest_word[j]) / wanted or 0
+    -- never more than the cell needs
+    widths[j] = longest_word[j] + 3 + math.min(share, longest_cell[j] - longest_word[j])
+    total = total + widths[j]
+  end
+  for j = 1, n do t.colspecs[j] = {t.colspecs[j][1], widths[j] / total} end
+  return t
+end
+
+function Table(t) return fit_columns(fix_caption(t)) end
 function Figure(f) return fix_caption(f) end
 function Image(im) im.caption = fix_label(im.caption); return im end

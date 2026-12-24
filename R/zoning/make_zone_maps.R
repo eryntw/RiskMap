@@ -11,9 +11,12 @@ zone_colours <- c(go = "#1a9850", application = "#fee08b", no_go = "#d73027")
 
 #' Zone maps for one scenario x region x variant x reference set: one per group, then merged
 #'
+#' Each species' final zone (risk matrix) is mapped onto its SDM, and each pixel takes the
+#' strictest zone among the species predicted there. build_vuln_map() does the stacking, as
+#' in 030, with zone codes (1-3) in place of scores, so both maps cover the same pixels.
+#'
 #' Steps:
-#'   1. per group: look up its valid thresholds (for this reference set) and classify its
-#'      030 map, with intervals closed on the left as in zone_from_score(); NA stays NA
+#'   1. per group: map the zone codes with build_vuln_map(); NA = no modelled species
 #'   2. merge: per pixel the most restrictive zone (maximum code)
 #'   3. write INT1U tifs with zone labels and colours:
 #'      zone_<ref_set>_<scenario>_<group>_<region>_<variant>.tif and
@@ -21,15 +24,19 @@ zone_colours <- c(go = "#1a9850", application = "#fee08b", no_go = "#d73027")
 #'      (ref_set first, so summarise_zone_area() can read it back even when the variant
 #'      name contains "_")
 #'
-#' @param vuln_tifs  030 map paths, in the order of `groups`
-#' @param thresholds get_zone_thresholds() output
-#' @param ref_set    reference set whose thresholds are used (e.g. "red50"; zoning: ref_sets:)
+#' @param zone_sdm   zone_sdm_rows() output for this scenario x region x variant x ref_set
+#' @param vuln_tifs  vulnerability maps of the same species, in the order of `groups`. Not
+#'                   used for the zones: the zone maps must share their grid, and listing them
+#'                   here makes targets redraw the zone maps when the vulnerability maps change
+#' @param ref_set    reference set the zones come from (e.g. "red50"; zoning: ref_sets:)
+#' @param chunk_size,memfrac passed to build_vuln_map()
 #' @return paths of the group maps and the merged map
 #'
 #'
 
-make_zone_maps <- function(vuln_tifs, groups, thresholds,
-                           scenario, region, variant, ref_set, out_dir) {  # ref_set
+make_zone_maps <- function(zone_sdm, vuln_tifs, groups,
+                           scenario, region, variant, ref_set, out_dir,
+                           chunk_size = 100, memfrac = 0.1) {
   
   stopifnot(length(vuln_tifs) == length(groups))
   
@@ -37,7 +44,7 @@ make_zone_maps <- function(vuln_tifs, groups, thresholds,
   
   ## helper 1: builds the output file name for a group "g"
   tif_path <- \(g) file.path(out_dir, "tif",
-                             paste0("zone_", ref_set, "_", scenario, "_", g, "_",   # ref_set
+                             paste0("zone_", ref_set, "_", scenario, "_", g, "_",
                                     region, "_", variant, ".tif"))
   
   ## helper 2: assign text to a zone "z" raster value (cell value 1 is labelled "go", 2 "application" and 3 "no_go")
@@ -49,31 +56,31 @@ make_zone_maps <- function(vuln_tifs, groups, thresholds,
     z
   }
   
-  ## step 1: classify each group ##
-  zones <- purrr::map2(vuln_tifs, groups, \(tif, g) {
-    thr <- thresholds[thresholds$group == g &
-                        thresholds$scenario == scenario &
-                        thresholds$variant == variant &
-                        thresholds$ref_set == ref_set &                 # ref_set
-                        thresholds$branch == "vuln", ]
+  ## scratch folder for the unstyled zone code maps; one per map set, because several
+  ## workers write to out_dir at the same time
+  scratch <- file.path(out_dir, paste0(".codes_", ref_set, "_", scenario, "_", region, "_", variant))
+  fs::dir_create(scratch)
+  on.exit(fs::dir_delete(scratch), add = TRUE)
+  
+  ## step 1: map each group's zone codes ##
+  # build_vuln_map() maps the `score` column, so the zone code takes that name here
+  codes <- dplyr::rename(zone_sdm, score = "zone_code")
+  zones <- purrr::map(groups, \(g) {
+    z <- terra::rast(build_vuln_map(codes, scenario, g, region, out_dir = scratch,
+                                    chunk_size = chunk_size, memfrac = memfrac))
     
-    if (nrow(thr) != 1 || !thr$valid) {
-      stop("No valid thresholds for ",
-           g, "/", scenario, "/", variant, "/", ref_set, ": ",          # ref_set
-           paste(thr$note, collapse = "; "),
-           call. = FALSE)
+    # build_vuln_map() multiplies by the SDM value, so an SDM that isn't 0/1 gives other values
+    found <- terra::unique(z)[[1]]
+    if (!all(found %in% 1:3)) {
+      stop("Zone map ", g, "/", scenario, "/", region, "/", variant,
+           " has values other than 1, 2, 3. Are all its SDMs binary (0/1)?", call. = FALSE)
     }
-    
-    # reclassification table
-    rcl <- matrix(c(-Inf, thr$t_yellow, 1,
-                    thr$t_yellow, thr$t_red, 2,
-                    thr$t_red, Inf, 3), ncol = 3, byrow = TRUE)
-    
-    terra::classify(terra::rast(tif), rcl, right = FALSE)
+    z
   })
   
   # checks that two rasters have the same grid: extent, number of rows and columns, resolution, and coordinate system. If they differ, it stops with an error.
   purrr::walk(zones[-1], \(x) terra::compareGeom(zones[[1]], x))
+  purrr::walk(vuln_tifs, \(tif) terra::compareGeom(zones[[1]], terra::rast(tif)))
   
   ## step 2: merge ##
   # takes the maximum across the layers, cell by cell
@@ -95,4 +102,3 @@ make_zone_maps <- function(vuln_tifs, groups, thresholds,
                      overwrite = TRUE)
   unname(out)
 }
-

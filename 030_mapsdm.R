@@ -17,26 +17,20 @@ settings <- yaml::read_yaml("settings/scenarios.yaml")
 
 tar_source()
 
-## SDMs ----
-store_sdm    <- tars$envPIA$summarise$store # boundary 1
-store_sdm_bp <- fs::path(store_sdm, "..", "..",
-                         "pia__boundary__2__0__50000/summarise") # boundary 2
-stopifnot("boundary 2 store not found: check the path" = fs::dir_exists(store_sdm_bp))
+## SDM stores ----
+store_sdm  <- tars$envPIA$summarise$store # boundary 1
+sdm_stores <- c(
+  usg = as.character(store_sdm),
+  bp  = as.character(fs::path(store_sdm, "..", "..",
+                              "pia__boundary__2__0__50000", "summarise")) # boundary 2
+)
 
-sdm_tables <- list(
-  usg = tar_read(summary_table, store = store_sdm),
-  bp  = tar_read(summary_table, store = store_sdm_bp)
-) # the tibbles are tracked, but the SDM tiffs are not
-
-sdm_meta <- prep_sdm_meta(sdm_tables)
-# dplyr::count(sdm_meta, region, use)
 keep_use <- NULL # NULL keeps every `use` (assoc, epbc, sdm)
 
 ## Coin results ----
 results_names <- c(animal = "results_all_animal", plant = "results_all_plant")
 
 # keep only the variants listed under maps: variants in scenarios.yaml
-# (e.g. baseline, impute). Keeping only these also keeps the global object small.
 map_variants <- unlist(settings$maps$variants)
 stopifnot("maps: variants must include 'baseline' (the coverage report uses it)" =
             "baseline" %in% map_variants)
@@ -57,16 +51,32 @@ out_dir  <- fs::path(tars$mapsdm$store, "../riskmap_tiff")
 
 ## one row per scenario x group x region x map_variant ##
 # Named map_variant
+# regions come from sdm_stores, because the grid is built before any target runs
 grid <- purrr::imap(settings$scenarios, \(by_group, scn) {
   tibble::tibble(scenario = scn, group = names(by_group))
 }) |>
   dplyr::bind_rows() |>
-  tidyr::crossing(region = names(sdm_tables), map_variant = map_variants)
+  tidyr::crossing(region = names(sdm_stores), map_variant = map_variants)
 
 # test run: test on one coin and a handful of species
 # grid <- dplyr::filter(grid, scenario == "wind", group == "animal")
 
 tar_plan(
+  
+  #### SDM species tables ----
+  # tracks the stored summary_table of each region, so a rebuild in either envPIA store makes sdm_tables outdated here
+  tar_target(sdm_table_files,
+             as.character(fs::path(sdm_stores, "objects", "summary_table")),
+             format = "file"),
+
+  tar_target(sdm_tables, {
+    sdm_table_files # rerun when either stored table changes
+    purrr::map(sdm_stores,
+               \(store) targets::tar_read_raw("summary_table", store = store))
+  }), # the tibbles are tracked, but the SDM tiffs are not
+  
+  # check with: dplyr::count(tar_read(sdm_meta), region, use)
+  tar_target(sdm_meta, prep_sdm_meta(sdm_tables)),
   
   #### Match scores to SDMs ----
   # one match per variant; adds the `variant` column the maps filter on

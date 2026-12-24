@@ -1,23 +1,108 @@
 # Aims and objectives {#aims}
 
-<!-- Half a page. Decision to be supported, then objectives. No literature review. -->
+The Australian and South Australian governments are piloting [bioregional planning](https://www.environment.sa.gov.au/topics/biodiversity/view-bioregional-planning) in two areas of South Australia, to guide renewable energy and critical mineral development away from places of high ecological importance. This report provides species evidence for that work. It identifies where development is likely to affect species of concern, and proposes three zones to help governments and industry choose where to develop:
 
-[TODO: one paragraph on the planning decision this supports, and who makes it.]
+- **Go:** modelled species vulnerability is low, or no assessed species is predicted to occur. These areas are candidates for development zones, where suitable proposals could follow a more streamlined approval process.
+
+- **Application:** sensitive species may occur. Development may be approved with restrictions, depending on its type and mitigation.
+
+- **No-go:** highly vulnerable species are predicted to occur. These areas are candidates for conservation zones, where conservation takes priority over development.
+
+The zones are advice to planning, not approval decisions.
 
 The objectives are to:
 
-1. score how sensitive each species of concern is to the pressures created by solar, wind and mining development
-2. estimate where those species are exposed to those pressures
-3. combine these with species status into no-go, application and go zones.
+1. score each species' **exposure**: how strongly its traits expose it to the stressors created by wind, solar and mining development?
+
+2. score each species' **status**: the pressure it has already accumulated, as reflected in its conservation status, range, protection and remaining habitat;
+
+3. combine exposure and status into a **vulnerability** score for each species under each type of development;
+
+4. apply these scores to species distribution models to map no-go, application and go zones.
 
 ## Scope {#scope}
 
-<!-- State exclusions here so reviewers do not have to ask. -->
+```{r aims-data, include=FALSE}
+## settings, and species tables from 030_mapsdm.R (list named by region: usg, bp) ##
+settings   <- yaml::read_yaml(here::here("settings", "scenarios.yaml"))
+sdm_tables <- targets::tar_read(sdm_tables, store = here::here(tars$mapsdm$store))
 
-| Included | Not included | Why |
-|:---|:---|:---|
-| Solar, wind and mining | [TODO] | [TODO] |
-| Listed and regionally significant species | [TODO] | [TODO] |
-| [TODO: pilot area names] | [TODO] | [TODO] |
+## labels typed by hand; `settings` and `scenario_names` are also used in 0020_methodology.Rmd ##
+region_names   <- c(usg = "Upper Spencer Gulf / Gawler Ranges",  # boundary 1
+                    bp  = "Braemar Province")                    # boundary 2
+scenario_names <- c(wind = "Wind farm", solar = "Solar farm", mine = "Critical mineral mine")
+min_aoi_share  <- 30  # % of national range in the pilot area; aoi_cont is TRUE above this
 
-Table: (\#tab:scope) Scope of the assessment
+## species of concern: one row per taxon x region ##
+species_concern <- sdm_tables |>
+  # keep only what is needed: some other columns differ in type between regions
+  purrr::map(\(x) dplyr::select(x, taxa, epbc_rating, npw_rating, future_rating, aoi_cont, kingdom)) |>
+  dplyr::bind_rows(.id = "region") |>
+  dplyr::mutate(
+    # %in% treats a missing rating as "not listed"
+    national    = epbc_rating %in% c("VU", "EN", "CR"),
+    state       = npw_rating %in% c("R", "V", "E"),
+    # assessed as at risk, but on neither list
+    future      = future_rating %in% c("RA", "VU", "EN", "CR") & !national & !state,
+    significant = aoi_cont %in% TRUE,
+    none        = !(national | state | future | significant),
+    Group       = dplyr::case_match(kingdom, "Animalia" ~ "Animals", "Plantae" ~ "Plants", .default = "Other")
+  )
+
+## stop rather than print wrong numbers ##
+stopifnot(
+  "scenarios.yaml has a scenario without a label" = all(names(settings$scenarios) %in% names(scenario_names)),
+  "sdm_tables has a region without a label"       = all(names(sdm_tables) %in% names(region_names)),
+  "a taxon is listed twice within a region"       = !anyDuplicated(species_concern[c("region", "taxa")])
+)
+
+n_taxa <- dplyr::n_distinct(species_concern$taxa)
+n_both_regions <- sum(table(species_concern$taxa) > 1)
+```
+
+The assessment covers two pilot regions (`r paste(region_names, collapse = " and ")`) and `r xfun::numbers_to_words(length(settings$scenarios))` development scenarios (`r tolower(knitr::combine_words(scenario_names[names(settings$scenarios)]))`). The stressors scored for each scenario are listed in Table \@ref(tab:stressors).
+
+A species is of concern if it meets **at least one** criterion:
+
+- **Nationally threatened:** listed as Vulnerable, Endangered or Critically Endangered under the EPBC Act
+
+- **State listed:** listed as Rare, Vulnerable or Endangered under the *National Parks and Wildlife Act 1972* (NPW Act)
+
+- **Future listing:** assessed as Rare, Vulnerable, Endangered or Critically Endangered, but not yet listed under either Act
+
+- **Regionally significant:** more than `r min_aoi_share`% of its national range is in the pilot area. Losing a share this large could meet the Vulnerable threshold for population decline: a reduction of at least 30% over 10 years or three generations, whichever is longer, which can be inferred from a decline in range ([listing criterion 1](https://www.dcceew.gov.au/sites/default/files/documents/tssc-guidelines-assessing-species-2027.pdf)).
+
+These criteria follow the pilot's [biodiversity values mapping](https://cdn.environment.sa.gov.au/environment/docs/Bioregional-Planning-Pilot_Fact-Sheet_Biodiversity-Values-Mapping.pdf). In total, `r n_taxa` taxa are of concern, `r n_both_regions` of them in both regions (Table \@ref(tab:species-number)). Taxa without a vulnerability score or a distribution map are not zoned, so a go zone does not prove that no species of concern is present.
+
+```{r species-number}
+# a taxon can meet several criteria, so the criterion columns can add up to more than Total
+count_taxa <- function(x) {
+  dplyr::summarise(x,
+                   `Nationally threatened`   = sum(national),
+                   `State listed`            = sum(state),
+                   `Future listing`          = sum(future),
+                   `Regionally significant`  = sum(significant),
+                   `No criterion met`        = sum(none),
+                   Total                     = dplyr::n())
+}
+
+species_number <- dplyr::bind_rows(
+  species_concern |>
+    dplyr::group_by(region, Group) |>
+    count_taxa() |>
+    dplyr::ungroup(),
+  species_concern |>
+    dplyr::group_by(region) |>
+    count_taxa() |>
+    dplyr::mutate(Group = "All")
+) |>
+  dplyr::arrange(match(region, names(region_names)), Group == "All", Group) |>
+  dplyr::mutate(Region = dplyr::if_else(duplicated(region), "", unname(region_names[region]))) |>
+  dplyr::select(Region, Group, dplyr::everything(), -region)
+
+# shown only if some taxa meet no criterion, i.e. the definition above misses them
+if (sum(species_number$`No criterion met`) == 0) species_number$`No criterion met` <- NULL
+
+knitr::kable(species_number,
+             caption = "Number of taxa of concern, by region, group and criterion. A taxon can meet several criteria. Subspecies are counted separately from species")
+```

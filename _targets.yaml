@@ -7,12 +7,12 @@ coin_build:
 mapsdm:
   script: ../RiskMap/030_mapsdm.R
   store: ../../out/RiskMap/aus_imcra_prov_dissolve______0__P50Y__sa_br_dissolve/30__30__P1Y__species--subspecies/mapsdm
-mapepbc:
-  script: ../RiskMap/040_mapepbc.R
-  store: ../../out/RiskMap/aus_imcra_prov_dissolve______0__P50Y__sa_br_dissolve/30__30__P1Y__species--subspecies/mapepbc
 zone:
-  script: ../RiskMap/050_zone.R
+  script: ../RiskMap/040_zone.R
   store: ../../out/RiskMap/aus_imcra_prov_dissolve______0__P50Y__sa_br_dissolve/30__30__P1Y__species--subspecies/zone
+mapepbc:
+  script: ../RiskMap/050_mapepbc.R
+  store: ../../out/RiskMap/aus_imcra_prov_dissolve______0__P50Y__sa_br_dissolve/30__30__P1Y__species--subspecies/mapepbc
 report_prep:
   script: ../RiskMap/080_report_prep.R
   store: ../../out/RiskMap/aus_imcra_prov_dissolve______0__P50Y__sa_br_dissolve/30__30__P1Y__species--subspecies/report_prep
