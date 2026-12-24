@@ -79,3 +79,13 @@ end
 function Table(t) return fit_columns(fix_caption(t)) end
 function Figure(f) return fix_caption(f) end
 function Image(im) im.caption = fix_label(im.caption); return im end
+
+-- captions of gt tables, written by common/gt_word.R
+function Div(d)
+  if d.attributes["custom-style"] == "Table caption" then
+    for _, b in ipairs(d.content) do
+      if b.content then b.content = fix_label(b.content) end
+    end
+    return d
+  end
+end

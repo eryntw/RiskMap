@@ -22,6 +22,7 @@ The objectives are to:
 
 ## Scope {#scope}
 
+
 ```{r aims-data, include=FALSE}
 ## settings, and species tables from 030_mapsdm.R (list named by region: usg, bp) ##
 settings   <- yaml::read_yaml(here::here("settings", "scenarios.yaml"))
@@ -103,6 +104,6 @@ species_number <- dplyr::bind_rows(
 # shown only if some taxa meet no criterion, i.e. the definition above misses them
 if (sum(species_number$`No criterion met`) == 0) species_number$`No criterion met` <- NULL
 
-knitr::kable(species_number,
-             caption = "Number of taxa of concern, by region, group and criterion. A taxon can meet several criteria. Subspecies are counted separately from species")
+gt::gt(species_number,
+       caption = "Number of taxa of concern, by region, group and criterion. A taxon can meet several criteria. Subspecies are counted separately from species")
 ```

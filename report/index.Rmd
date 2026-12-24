@@ -14,6 +14,9 @@ knitr::opts_chunk$set(echo = FALSE, message = FALSE, warning = FALSE,
 # paths to the targets stores, relative to the project root
 tars <- yaml::read_yaml(here::here("_targets.yaml"))
 store <- function(script) here::here(tars[[script]]$store)
+
+# gt tables: keep captions, numbers and the DEW style in Word
+source(here::here("common", "gt_word.R"))
 ```
 
 # Summary {-}

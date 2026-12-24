@@ -4,19 +4,162 @@
 
 ## Overview of the framework {#framework}
 
-The framework keeps three questions separate (Table \@ref(tab:axes)).
+Vulnerability is the top-level composite indicator. It combines two components that answer different questions (Figure \@ref(fig:framework-chart), Table \@ref(tab:framework)):
 
-| Axis | Question | Basis |
-|:---|:---|:---|
-| Sensitivity | How badly would the species be affected? | Intrinsic traits, independent of place and time |
-| Exposure | Where would it meet the pressure? | Future, site-specific, driven by the activity |
-| Status | How much pressure has it already had? | Past change, at state to national scale |
+- **Exposure:** what could a proposed development do to the species? As in a workplace risk assessment, each development type is broken down into stressors (the hazards), and species traits determine how strongly each stressor applies (Table \@ref(tab:stressors)).
+- **Pressure:** how much impact has the species already experienced? This is compiled from existing evidence, such as conservation listings, range size and modelled habitat.
 
-Table: (\#tab:axes) The three axes of the framework
+Scoring them separately keeps past decline from being mistaken for exposure to a new development.
 
-**Why.** Status reflects past human impact, not how a species responds to a new pressure. Scoring it separately avoids counting past decline as sensitivity.
+```{r framework-chart, fig.cap="How exposure and pressure lead to the vulnerability map and the zoning map", fig.alt="Flow chart. Development types are broken into stressors, scored with species traits to give exposure. Existing evidence is scored as status indicators to give pressure. The average of exposure and pressure is the vulnerability score, and a risk matrix of the two gives the zone rating. Both are applied to species distributions, giving a vulnerability map and a zoning map.", fig.width=6.5, fig.height=2.8}
+## boxes: x = step (left to right), y = row; type sets the colour ##
+nodes <- tibble::tribble(
+  ~id,        ~x,  ~y,  ~type,       ~label,
+  "dev",       1, 2.4,  "input",     "Development\ntype",
+  "stressor",  2, 2.4,  "input",     "Stressors \u00d7\nspecies traits",
+  "exposure",  3, 2.4,  "component", "Exposure",
+  "evidence",  1, 1.0,  "input",     "Existing\nevidence",
+  "status",    2, 1.0,  "input",     "Status\nindicators",
+  "pressure",  3, 1.0,  "component", "Pressure",
+  "vuln",      4.5, 2.4,  "component", "Vulnerability\nscore (mean)",
+  "matrix",    4.5, 1.0,  "component", "Zone rating\n(risk matrix)",
+  "sdm",       5.5, 1.7,  "input",     "Species\ndistributions",
+  "vuln_map",  5.5, 2.4,  "output",    "Vulnerability\nmap",
+  "zone_map",  5.5, 1.0,  "output",    "Zoning\nmap"
+)
 
-**Limit.** [TODO]
+## arrows between boxes ##
+edges <- tibble::tribble(
+  ~from,      ~to,
+  "dev",      "stressor",
+  "stressor", "exposure",
+  "evidence", "status",
+  "status",   "pressure",
+  "exposure", "vuln",
+  "exposure", "matrix",
+  "pressure", "vuln",
+  "pressure", "matrix",
+  "vuln",     "vuln_map",
+  "matrix",   "zone_map",
+  "sdm",      "vuln_map",
+  "sdm",      "zone_map"
+)
+
+half_w <- 0.41  # half the box width
+half_h <- 0.22  # half the box height
+
+## arrows start and end at box edges: top/bottom if the boxes share a column, else left/right ##
+arrows <- edges |>
+  dplyr::left_join(dplyr::select(nodes, from = id, x, y), by = "from") |>
+  dplyr::left_join(dplyr::select(nodes, to = id, xend = x, yend = y), by = "to") |>
+  dplyr::mutate(same_col = x == xend,
+                x    = dplyr::if_else(same_col, x, x + half_w),
+                xend = dplyr::if_else(same_col, xend, xend - half_w),
+                up   = sign(yend - y),  # 1 = arrow points up, -1 = down
+                y    = dplyr::if_else(same_col, y + up * half_h, y),
+                yend = dplyr::if_else(same_col, yend - up * half_h, yend))
+
+ggplot2::ggplot(nodes) +
+  ggplot2::geom_segment(data = arrows,
+                        ggplot2::aes(x = x, y = y, xend = xend, yend = yend),
+                        arrow = grid::arrow(length = grid::unit(1.8, "mm"), type = "closed"),
+                        colour = "grey40", linewidth = 0.4) +
+  ggplot2::geom_tile(ggplot2::aes(x = x, y = y, fill = type),
+                     width = 2 * half_w, height = 2 * half_h, colour = "#005a6f", linewidth = 0.4) +
+  ggplot2::geom_text(ggplot2::aes(x = x, y = y, label = label, colour = type),
+                     size = 2.9, lineheight = 0.95) +
+  ggplot2::scale_fill_manual(values = c(input = "white", component = "#005a6f", output = "#d5e8ec")) +
+  ggplot2::scale_colour_manual(values = c(input = "black", component = "white", output = "black")) +
+  ggplot2::theme_void() +
+  ggplot2::theme(legend.position = "none")
+```
+
+```{r framework}
+# `tars` comes from index.Rmd
+store_prep <- here::here(tars$coin_prep$store)  # 010_coin_prep.R
+
+## definitions: Framework sheet of ExposureTraits.xlsx (columns: item, exposure, pressure) ##
+framework <- readxl::read_excel(targets::tar_read(imeta_path, store = store_prep),
+                                sheet = "Framework", col_names = FALSE, .name_repair = "minimal") |>
+  rlang::set_names(c("item", "Exposure", "Pressure")) |>
+  dplyr::filter(item %in% c("Definition", "Scale", "Time"))
+stopifnot("Framework sheet: Definition, Scale or Time row not found" = nrow(framework) == 3)
+
+## what each component is scored from: only branches with an indicator that is in the coins ##
+# (`status` is the iCode of the pressure component)
+scored_from <- function(parent) {
+  purrr::map2(list(targets::tar_read(imeta_a, store = store_prep), targets::tar_read(imeta_p, store = store_prep)),
+              list(targets::tar_read(coin_a, store = store_prep),  targets::tar_read(coin_p, store = store_prep)),
+              \(imeta, coin) {
+                branches <- dplyr::filter(imeta, Parent == parent)
+                in_coin  <- purrr::map_lgl(branches$iCode, \(b) {
+                  # a branch is either an indicator itself or a group of children
+                  any(c(b, imeta$iCode[imeta$Parent %in% b]) %in% names(coin$iData))
+                })
+                branches$iName[in_coin]
+              }) |>
+    unlist() |>
+    unique() |>
+    tolower() |>
+    paste(collapse = "; ") |>
+    stringr::str_to_sentence() |>
+    # names that keep their capitals
+    stringr::str_replace_all(c("\\bsa\\b" = "SA", "\\bSa\\b" = "SA"))
+}
+
+framework |>
+  dplyr::bind_rows(tibble::tibble(
+    item     = "Scored from",
+    Exposure = "Species traits matched to each stressor",
+    Pressure = scored_from("status")
+  )) |>
+  dplyr::rename(` ` = item) |>
+  gt::gt(caption = "The two components of vulnerability")
+```
+
+**Key assumptions and limits.**
+
+- **Exposure:** traits are proxies for how a species responds, and the links between traits and stressors are assumed to hold in semi-arid South Australia without local validation. Stressors are treated as independent, so combined effects may be under- or overstated.
+- **Pressure:** listings and records are more complete for well-studied groups, such as birds, than for plants. Population genetics and past habitat fragmentation are not captured.
+- **Both:** the relative importance of indicators is a judgement, and vulnerability may be understated for species with little data (see [Pressure scores](#pressure)).
+
+The scores support regional planning and do not replace site assessment.
+
+## Stressors {#stressors}
+
+Table \@ref(tab:stressors) lists the stressors scored for each development type.
+
+```{r stressors}
+# `settings` and `scenario_names` come from 0010_aims.Rmd; `store_prep` from the framework chunk above
+
+## stressors = children of `exposure` in ExposureTraits.xlsx (iMeta sheets, read by 010) ##
+stressors <- list(animal = targets::tar_read(imeta_a, store = store_prep),
+                  plant  = targets::tar_read(imeta_p, store = store_prep)) |>
+  purrr::map(\(x) dplyr::filter(x, Parent == "exposure") |> dplyr::select(iCode, iName)) |>
+  dplyr::bind_rows(.id = "group")
+
+## remove the stressors that scenarios.yaml drops for each scenario x group ##
+stressor_table <- purrr::imap(settings$scenarios, \(by_group, scn) {
+  purrr::imap(by_group, \(s, grp) {
+    dplyr::filter(stressors, group == grp, !iCode %in% unlist(s$drop))
+  }) |>
+    dplyr::bind_rows() |>
+    dplyr::mutate(scenario = scn)
+}) |>
+  dplyr::bind_rows() |>
+  # one label per stressor, in sentence case ("PV" is kept)
+  dplyr::mutate(Stressor = gsub("(?<= )([A-Z])(?=[a-z])", "\\L\\1", iName[1], perl = TRUE), .by = iCode) |>
+  dplyr::summarise(assessed = stringr::str_to_sentence(paste0(sort(unique(group)), "s", collapse = " and ")),
+                   .by = c(iCode, Stressor, scenario)) |>
+  dplyr::mutate(scenario = scenario_names[scenario]) |>
+  tidyr::pivot_wider(id_cols = c(iCode, Stressor), names_from = scenario,
+                     values_from = assessed, values_fill = "\u2013") |>
+  dplyr::select(-iCode)
+
+gt::gt(stressor_table, caption = "Stressors scored for each development scenario, and the species groups scored against them")
+```
+
+Scenarios represent general development types, not the footprint or design of a particular project. Changes to fire regimes and hydrology, soil erosion and sensory disturbance were identified as stressors but not scored.
 
 ## Species and data {#data}
 
@@ -26,29 +169,67 @@ Table: (\#tab:axes) The three axes of the framework
 
 **Limit.** Trait data are not missing at random: semi-arid plants are under-represented in AusTraits. [TODO: how gaps were handled, and how many species this affected.]
 
-## Sensitivity scores {#sensitivity}
+## Exposure scores {#exposure}
 
-**What we did.** Each trait was scored against a pressure only where a causal pathway links the two ([Appendix A](#app-rules)). [TODO: scoring tiers.]
+**What we did.** Each trait was scored against a stressor only where a causal pathway links the two ([Appendix A](#app-rules)). [TODO: scoring tiers.]
 
 **Why.** [TODO: one sentence with the key citation.]
 
 **Limit.** [TODO]
 
+## Pressure scores {#pressure}
+
+**What we did.** Pressure was scored from the indicators in Table \@ref(tab:framework). Gaps were filled with the median of species in the same kingdom and EPBC Act listing category, or of all species where a category had too few records. The final maps use these imputed scores. Maps without imputation were also produced for comparison.
+
+**Why.** Rare and threatened species are the most likely to lack data. Filling gaps from species in the same listing category avoids scoring them as average species. IUCN threat counts were excluded because threats are assessed unevenly across species, so the counts partly reflect assessment effort. State listing helps define species of concern ([Scope](#scope)) but is not scored.
+
+**Limit.** An imputed value is typical of its category, so it can understate the pressure on a species that is worse off than its peers.
+
 ## Combining scores {#combine}
 
-**What we did.** Vulnerability follows the worst-scoring pathway, not the average. [TODO: confirm this is what the final RiskMap run uses.]
+**What we did.** Within each component, indicator scores were combined with a weighted arithmetic mean, first into groups or stressors and then into one exposure score and one pressure score. The exception is irreplaceable habitat features for animals, where the highest-scoring feature sets the group score.
 
-**Why.** An average can hide a severe effect on one pathway behind low scores on the others.
+The two component scores were then combined in two ways, for two different maps:
 
-**Limit.** The result depends on a single pathway, so an error in that score carries straight through. [TODO: any check done.]
+- **Vulnerability map:** the arithmetic mean of exposure and pressure gives each species a vulnerability score from `r round(unlist(settings$normalisation$range)[1])` to `r round(unlist(settings$normalisation$range)[2])`.
+- **Zoning map:** each component score is rated go, application or no-go ([Zoning](#zoning)), and a symmetric risk matrix combines the two ratings into one zone (Table \@ref(tab:risk-matrix)).
 
-## Exposure {#exposure}
+Each location takes the highest score, or the strictest zone, among the species predicted to occur there.
 
-**What we did.** [TODO: inputs and method from the Exposure project.]
+```{r risk-matrix}
+# `settings` comes from 0010_aims.Rmd
+zone_names <- c(go = "Go", application = "Application", no_go = "No-go")
 
-**Why.** [TODO]
+## rows = exposure rating, columns = pressure rating (zoning: risk_matrix: in scenarios.yaml) ##
+risk_matrix <- do.call(rbind, settings$zoning$risk_matrix[names(zone_names)])
+colnames(risk_matrix) <- names(zone_names)
 
-**Limit.** [TODO]
+## stop if the settings no longer match the text of this section ##
+f_ag <- unlist(purrr::map(settings$aggregation, "f_ag"))
+stopifnot(
+  "text says arithmetic mean, but aggregation: in scenarios.yaml differs" =
+    length(f_ag) > 0 && all(f_ag == "a_amean"),
+  "text says the risk matrix is symmetric, but it is not" =
+    all(risk_matrix == t(risk_matrix)),
+  "text says one no-go rating alone gives application, but the risk matrix differs" =
+    risk_matrix["no_go", "go"] == "application",
+  "text says go needs two go ratings, but the risk matrix differs" =
+    risk_matrix["go", "go"] == "go" && sum(risk_matrix == "go") == 1,
+  "risk matrix has an unknown zone name" = all(risk_matrix %in% names(zone_names))
+)
+
+tibble::tibble(` ` = paste("Exposure:", zone_names[rownames(risk_matrix)])) |>
+  dplyr::bind_cols(
+    tibble::as_tibble(risk_matrix) |>
+      dplyr::mutate(dplyr::across(dplyr::everything(), \(x) unname(zone_names[x]))) |>
+      dplyr::rename_with(\(x) paste("Pressure:", zone_names[x]))
+  ) |>
+  gt::gt(caption = "Risk matrix that combines the exposure and pressure ratings of a species")
+```
+
+**Why.** The mean ranks species on a continuous scale, but it lets a low score cancel out a high one. Zoning needs a more cautious rule, so the matrix gives a go zone only when both ratings are go. One no-go rating alone leads to application, which calls for closer assessment, because high risk needs both a development that affects the species and a species that is already under pressure.
+
+**Limit.** The two maps can differ, because a species with a moderate vulnerability score can still be rated no-go or application. Within a component, the mean can still hide one severe stressor behind several mild ones. Both methods give exposure and pressure equal influence, which is a judgement.
 
 ## Zoning {#zoning}
 
