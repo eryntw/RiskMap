@@ -35,6 +35,15 @@ style_gt_xml <- function(xml) {
   rows  <- stringr::str_extract_all(xml, "(?s)<w:tr>.*?</w:tr>")[[1]]
   cells <- stringr::str_extract_all(rows, "(?s)<w:tc>.*?</w:tc>")
   
+  # gt keeps every table on one page; let tables of more than 10 rows break, but keep
+  # the header and row-group labels (merged cells) with the row below
+  if (length(rows) > 10) {
+    can_break <- !stringr::str_detect(rows, "<w:tblHeader|<w:gridSpan")
+    for (row in unique(rows[can_break])) {
+      xml <- stringr::str_replace_all(xml, stringr::fixed(row), stringr::str_remove_all(row, "<w:keepNext/>"))
+    }
+  }
+  
   # share of the page width for each column, so that words do not split
   share <- gt_col_share(cells)
   

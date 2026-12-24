@@ -42,7 +42,7 @@ species_concern <- sdm_tables |>
   dplyr::mutate(
     # %in% treats a missing rating as "not listed"
     national    = epbc_rating %in% c("VU", "EN", "CR"),
-    state       = npw_rating %in% c("R", "V", "E"),
+    state       = npw_rating %in% c("R", "V", "E", "R*"),
     # assessed as at risk, but on neither list
     future      = future_rating %in% c("RA", "VU", "EN", "CR") & !national & !state,
     significant = aoi_cont %in% TRUE,
@@ -73,7 +73,7 @@ A species is of concern if it meets **at least one** criterion:
 
 - **Regionally significant:** more than `r min_aoi_share`% of its national range is in the pilot area. Losing a share this large could meet the Vulnerable threshold for population decline: a reduction of at least 30% over 10 years or three generations, whichever is longer, which can be inferred from a decline in range ([listing criterion 1](https://www.dcceew.gov.au/sites/default/files/documents/tssc-guidelines-assessing-species-2027.pdf)).
 
-These criteria follow the pilot's [biodiversity values mapping](https://cdn.environment.sa.gov.au/environment/docs/Bioregional-Planning-Pilot_Fact-Sheet_Biodiversity-Values-Mapping.pdf). In total, `r n_taxa` taxa are of concern, `r n_both_regions` of them in both regions (Table \@ref(tab:species-number)). Taxa without a vulnerability score or a distribution map are not zoned, so a go zone does not prove that no species of concern is present.
+These criteria follow the pilot's [biodiversity values mapping](https://cdn.environment.sa.gov.au/environment/docs/Bioregional-Planning-Pilot_Fact-Sheet_Biodiversity-Values-Mapping.pdf). In total, `r n_taxa` taxa are of concern, `r n_both_regions` of them in both regions (Table \@ref(tab:species-number)). Taxa without a vulnerability score or a distribution map are not zoned, and locations where no assessed species is predicted are left blank. Neither a go zone nor a blank area proves the absence of concerned species.
 
 ```{r species-number}
 # a taxon can meet several criteria, so the criterion columns can add up to more than Total

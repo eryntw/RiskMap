@@ -1,0 +1,73 @@
+# Construction of the pressure composite indicator {#pressure}
+
+<!-- Search for "TODO" (missing) and "To check" (drafted from notes, needs confirming). -->
+
+Pressure summarises the impact a species has already experienced. Unlike exposure, it does not depend on the development type, so each species has one pressure score for all scenarios. It is compiled from existing assessments and spatial analyses, not from new surveys.
+
+## Sources of information {#pressure-sources}
+
+The indicators come from three sources (Table \@ref(tab:pressure-indicators)).
+
+```{r pressure-indicators}
+# `coins` and list_indicators() come from 0021_exposure_indicator.Rmd
+
+## source of each branch of `status` in the iMeta sheets; typed by hand ##
+pressure_sources <- c(
+  iucn_epbc  = "Conservation listings",
+  range      = "Regional contributions",
+  regcontSA  = "Regional contributions",
+  regcontDEV = "Regional contributions",
+  protected  = "SDM statistics",
+  sdm_area   = "SDM statistics"
+)
+
+pressure_indicators <- purrr::map(coins, \(x) list_indicators(x, "status")) |>
+  dplyr::bind_rows(.id = "group") |>
+  dplyr::mutate(source = dplyr::coalesce(pressure_sources[branch], "[TODO: name this source in the chunk pressure-indicators]"))
+
+## stop if the coins no longer match the text of this section ##
+scored_in_all <- purrr::map(split(pressure_indicators$iCode, pressure_indicators$group),
+                            \(x) all(c("epbc_status", "iucn_status") %in% x))
+stopifnot(
+  "text says EPBC and IUCN status are scored, but one is missing from the coins" = all(unlist(scored_in_all)),
+  "text says IUCN threat is not scored, but it is in the coins" = !"iucn_threat" %in% pressure_indicators$iCode
+)
+
+pressure_indicators |>
+  dplyr::select(group, source, Indicator = iName, `What it measures` = Function, Direction, with_data) |>
+  dplyr::mutate(with_data = paste0(round(with_data), "%")) |>
+  # same indicators for both groups, so one row each with a data column per group
+  tidyr::pivot_wider(names_from = group, values_from = with_data, values_fill = "\u2013") |>
+  dplyr::mutate(`Higher value` = dplyr::if_else(Direction > 0, "Raises pressure", "Lowers pressure"), .keep = "unused") |>
+  dplyr::relocate(`Higher value`, .after = `What it measures`) |>
+  dplyr::arrange(match(source, unique(pressure_sources))) |>
+  dplyr::rename(`Animals with data` = animal, `Plants with data` = plant) |>
+  gt::gt(groupname_col = "source", caption = "Pressure indicators by source, and the share of scored taxa with data before imputation") |>
+  gt::tab_style(gt::cell_text(weight = "bold"), gt::cells_row_groups())
+```
+
+**EPBC and IUCN listings.** Conservation listings give the assessed extinction risk of a species. Two listings are scored: EPBC Act status, from 0 (not listed) to 4 (Critically Endangered), and IUCN Red List status, from 0 (Least Concern) to 4 (Critically Endangered). Using both means that this group does not rest on a single listing. [TODO: Red List version and access date.]
+
+IUCN threat counts were compiled but not scored, because threats are assessed unevenly across species, so the counts partly reflect assessment effort. State listing under the NPW Act helps define species of concern ([Scope](#scope)) but is not scored.
+
+**SDM statistics.** Species distribution models (SDMs) predict where habitat is suitable for a species. Two kinds of statistics were taken from them: the area of suitable habitat in South Australia, and the share of that area in protected areas. Less suitable habitat and less protection mean higher pressure. [TODO: modelling method, record period, threshold for "suitable", and CAPAD version. To check: how "legally protected" differs from CAPAD reserves.]
+
+**Regional contributions.** Regional contributions describe the size of a species' range, and how much of it falls in South Australia. Two range measures were calculated from species records:
+
+- **Area of occupancy (AOO):** the area of 2 × 2 km grid cells with a record
+- **Extent of occurrence (EOO):** the area of the smallest convex polygon around all records.
+
+A small range means higher pressure. A large share in South Australia also means higher pressure, because losses here affect more of the species. The overlap of each range with developed land is planned as an indicator but not included yet. [TODO: source and period of the records.]
+
+## General workflow {#pressure-workflow}
+
+1. **Calculate.** Range measures, SDM statistics and conservation listings were each prepared separately for every species.
+2. **Join.** The three sources were joined by scientific name into one table with one row per taxon. [To check: how synonyms and subspecies are matched.]
+3. **Impute.** Gaps were filled with the median of species in the same kingdom and EPBC Act listing category, or of all species where a category had fewer than five values. The final maps use these imputed scores. Maps without imputation were also produced for comparison.
+4. **Combine.** Strongly skewed indicators were log-transformed. All indicators were rescaled to the same range and reversed where a higher value lowers pressure. They were then averaged within each group of related indicators, and the groups into one pressure score per species ([Combining scores](#combine)).
+
+Steps 1 to 3 run in the Pressure project. Step 4 runs in the RiskMap project (`010_coin_prep.R` and `020_coin_build.R`).
+
+**Why impute.** Most gaps come from species without a distribution model. Rare and threatened species are the most likely to lack data, and filling gaps from species in the same listing category avoids scoring them as average species.
+
+**Limits.** An imputed value is typical of its category, so it can understate the pressure on a species that is worse off than its peers. AOO and EOO depend on survey effort, and SDMs can over- or under-predict suitable habitat.
