@@ -4,6 +4,9 @@ rmd_files:
 - index.Rmd
 - 0010_aims.Rmd
 - 0020_methodology.Rmd
+- 0021_exposure.Rmd
+- 0022_pressure.Rmd
+- 0023_zone.Rmd
 - 0030_results.Rmd
 - 0040_discussion.Rmd
 - 0050_conclusions.Rmd

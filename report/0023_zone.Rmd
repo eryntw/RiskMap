@@ -1,0 +1,128 @@
+# Zoning {#zone}
+
+## Zoning thresholds: reference species {#zoning}
+
+Zones do not come from the vulnerability score. Exposure and pressure are each rated go, application or no-go against reference species, and a risk matrix combines the two ratings ([next section](#risk-matrix)).
+
+The thresholds are the scores of two made-up reference species, set separately for animals and plants. Most trait values are scored in three tiers: low (1), moderate (2) and high (3). The reference species are placed relative to these tiers.
+
+- **Yellow** marks the start of the application zone. It sits 25% of the way from the least to the most vulnerable value of each indicator, midway between low and moderate. Examples are 1.5 on a scale of 1 to 3, or an IUCN status of Near Threatened.
+
+- **Red** marks the start of the no-go zone. Two positions were tested. The main one is 50%, at moderate, for example 2 on a scale of 1 to 3, or Vulnerable under both the EPBC Act and the IUCN Red List. The alternative is 75%, midway between moderate and high, for example 2.5 on the same scale, or Endangered. It places fewer species in the no-go zone.
+
+```{r own-cutoffs, include=FALSE}
+# `settings` comes from 0010_aims.Rmd
+main_ref_set <- unlist(settings$zoning$ref_sets)[1]  # the first set is the main one
+stopifnot("text describes the red50 reference set, but the first of zoning: ref_sets: differs" =
+            main_ref_set == "red50")
+
+## cut-offs of the main reference set; values are text because some are labels or quantiles ##
+ref_cuts <- here::here("data", "reference_profiles.csv") |>
+  readr::read_csv(col_types = readr::cols(.default = "c")) |>
+  dplyr::filter(ref_set == main_ref_set)
+
+## one yellow and red value per indicator, which must be the same for animals and plants ##
+get_cut <- \(code) {
+  x <- ref_cuts |>
+    dplyr::filter(iCode == code) |>
+    dplyr::distinct(yellow_value, red_value)
+  if (nrow(x) != 1) stop("reference_profiles.csv needs one yellow/red pair for: ", code)
+  c(yellow = x$yellow_value, red = x$red_value)
+}
+get_num <- \(code) {
+  x <- get_cut(code)
+  stats::setNames(as.numeric(x), names(x))
+}
+## "40,000 and 20,000", with an optional unit after each value ##
+cut_text <- \(x, unit = "") {
+  paste0(format(x, big.mark = ",", trim = TRUE, scientific = FALSE, drop0trailing = TRUE), unit) |>
+    paste(collapse = " and ")
+}
+## Simpson diversity to effective number of classes ##
+effective_classes <- \(s) round(1 / (1 - s), 1)
+
+## stop if the file no longer matches what the paragraph says ##
+stopifnot(
+  "yellow for EOO and AOO is no longer twice red" =
+    all(purrr::map_lgl(c("eoo", "aoo"), \(i) get_num(i)[["yellow"]] == 2 * get_num(i)[["red"]])),
+  "red for EOO or AOO is no longer the IUCN Vulnerable limit" =
+    get_num("eoo")[["red"]] == 20000 && get_num("aoo")[["red"]] == 2000,
+  "red for protected share is no longer the 30% target" = get_num("capadprotected")[["red"]] == 30,
+  "the two protected shares differ" = identical(get_cut("capadprotected"), get_cut("legalprotected")),
+  "sdm_area no longer uses the upper quartile and the median" =
+    identical(unname(get_cut("sdm_area")), c("vq0.25", "vq0.5")),
+  "soil, climate and bioregion differ" =
+    identical(get_cut("soil"), get_cut("climate")) && identical(get_cut("soil"), get_cut("bioregion"))
+)
+```
+
+Some indicators use their own cut-offs instead (yellow, then red). Range size follows IUCN criterion B, with yellow at twice the Vulnerable limit and red at the limit: `r cut_text(get_num("eoo"))` km² for extent of occurrence, and `r cut_text(get_num("aoo"))` km² for area of occupancy. The SDM in protected area uses `r cut_text(get_num("capadprotected"), "%")`, where `r get_num("capadprotected")[["red"]]`% is borrowed from the Kunming-Montreal target. Modelled habitat area uses the upper quartile and the median across all species in the Pressure dataset. 
+
+The yellow values for range size and protected area are working assumptions made for this project, so are the cut-offs for number of habitats used (`r cut_text(get_num("hb"))`), ground foraging (`r cut_text(get_num("ground_forage"), "%")`), soil, climate and bioregion breadth (equivalent to using `r cut_text(effective_classes(get_num("soil")))` classes equally), and seed mass (`r paste(get_cut("seedmass"), collapse = " and ")` mg). Some traits have a different number of levels, such as flight height (0 to 3) and plant dispersal (1 to 5). For these, yellow and red are set at a level or midway between two levels, not at exactly 25% and 50% of the scale.
+
+The reference species are scored in the same way as real species, so each scenario and species group has its own thresholds (Table \@ref(tab:zone-thresholds)). Exposure and pressure are rated separately: no-go at or above the red score, application at or above the yellow score, and go below it.
+
+```{r zone-thresholds}
+# `scenario_names` comes from 0010_aims.Rmd, `main_ref_set` from the chunk above
+## thresholds from 040_zone.R, for the imputed scores used in the final maps ##
+targets::tar_read(zone_thresholds, store = here::here(tars$zone$store)) |>
+  dplyr::filter(ref_set == main_ref_set, variant == "impute", branch %in% c("exposure", "status")) |>
+  dplyr::arrange(match(scenario, names(scenario_names)), group) |>
+  dplyr::transmute(
+    Scenario = unname(scenario_names[scenario]),
+    Group    = stringr::str_to_sentence(paste0(group, "s")),
+    branch,
+    Yellow   = round(t_yellow, 1),
+    Red      = round(t_red, 1)
+  ) |>
+  tidyr::pivot_wider(names_from = branch, values_from = c(Yellow, Red), names_glue = "{branch}_{.value}") |>
+  dplyr::select(Scenario, Group, exposure_Yellow, exposure_Red, status_Yellow, status_Red) |>
+  gt::gt(caption = "Scores of the reference species, used as zoning thresholds. Yellow = start of application, red = start of no-go, at the main (50%) position") |>
+  gt::cols_label(exposure_Yellow = "Exposure: yellow", exposure_Red = "Exposure: red",
+                 status_Yellow = "Pressure: yellow", status_Red = "Pressure: red")
+```
+
+**Why.** Thresholds based on the assessed species themselves, such as fixed shares of species per zone, or on their listing status would be circular. Reference species fix the thresholds in advance and give them an ecological meaning.
+
+**Limit.** The yellow and red positions are a judgement and changing 50% to 75% threshold can lead to massive zone change.
+
+## Zoning rule: symmetric risk matrix {#risk-matrix}
+
+The two ratings of each species were combined with the matrix in Table \@ref(tab:risk-matrix). On the zoning map, each location takes the strictest zone among the species predicted to occur there. A species with only one rating keeps that rating. Locations where no assessed species is predicted are left blank.
+
+```{r risk-matrix}
+# `settings` comes from 0010_aims.Rmd
+zone_names <- c(go = "Go", application = "Application", no_go = "No-go")
+
+## rows = exposure rating, columns = pressure rating (zoning: risk_matrix: in scenarios.yaml) ##
+risk_matrix <- do.call(rbind, settings$zoning$risk_matrix[names(zone_names)])
+colnames(risk_matrix) <- names(zone_names)
+
+## stop if the settings no longer match the text of this section ##
+f_ag <- unlist(purrr::map(settings$aggregation, "f_ag"))
+stopifnot(
+  "text says arithmetic mean, but aggregation: in scenarios.yaml differs" =
+    length(f_ag) > 0 && all(f_ag == "a_amean"),
+  "text says the risk matrix is symmetric, but it is not" =
+    all(risk_matrix == t(risk_matrix)),
+  "text says one no-go rating alone gives application, but the risk matrix differs" =
+    risk_matrix["no_go", "go"] == "application",
+  "text says go needs two go ratings, but the risk matrix differs" =
+    risk_matrix["go", "go"] == "go" && sum(risk_matrix == "go") == 1,
+  "text says no-go needs a no-go and at least an application rating, but the risk matrix differs" =
+    risk_matrix["no_go", "application"] == "no_go" && risk_matrix["application", "application"] == "application",
+  "risk matrix has an unknown zone name" = all(risk_matrix %in% names(zone_names))
+)
+
+tibble::tibble(` ` = paste("Exposure:", zone_names[rownames(risk_matrix)])) |>
+  dplyr::bind_cols(
+    tibble::as_tibble(risk_matrix) |>
+      dplyr::mutate(dplyr::across(dplyr::everything(), \(x) unname(zone_names[x]))) |>
+      dplyr::rename_with(\(x) paste("Pressure:", zone_names[x]))
+  ) |>
+  gt::gt(caption = "Risk matrix that combines the exposure and pressure ratings of a species into one zone")
+```
+
+**Why.** The matrix is symmetric: swapping the exposure and pressure ratings gives the same zone, because neither component is treated as more important. It is also more cautious than a mean, because a species is rated go only when both ratings are go. One no-go rating alone leads to application, which calls for closer assessment. No-go needs one no-go rating and at least an application rating in the other component, that is, a development that affects the species and a species that is already under pressure.
+
+**Limit.** The vulnerability and zoning maps can differ, because a species with a moderate vulnerability score can still be rated application or no-go. Symmetry is itself a judgement: a severely exposed species with little past pressure is treated the same as a heavily pressured species with little exposure.

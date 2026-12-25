@@ -2,9 +2,37 @@
 
 <!-- Detail a reviewer looks up instead of reading through. -->
 
-## Scoring rules by trait and pressure {#app-rules .appendix}
+## Trait justifications {#app-rules .appendix}
 
-[TODO: one row per trait and pressure: trait, pressure, pathway in one or two sentences, citation, scoring tiers.]
+Tables \@ref(tab:justify-animal) and \@ref(tab:justify-plant) give the reason for linking each trait to its stressor. The trait values are in Tables \@ref(tab:traits-animal) and \@ref(tab:traits-plant).
+
+```{r justify-data, include=FALSE}
+# `traits_xlsx` and `not_scored` come from 0021_exposure_indicator.Rmd
+## Justification column of the Exposure_animal and Exposure_plant sheets, one row per stressor x trait ##
+justify_table <- function(sheet, caption) {
+  readxl::read_excel(traits_xlsx, sheet = sheet) |>
+    # merged cells: only the first row of a trait has its name
+    tidyr::fill(Stressor) |>
+    dplyr::filter(!is.na(Trait), !Stressor %in% not_scored, Trait != "Aspect ratio") |>  # not scored
+    dplyr::mutate(
+      # two traits can share one merged justification
+      Justification = dplyr::coalesce(Justification, paste("As for", tolower(dplyr::lag(Trait)))),
+      # drop notes on the calculation, which start with "*"
+      Justification = stringr::str_squish(stringr::str_remove(Justification, "(?s)\\n\\*.*$"))
+    ) |>
+    dplyr::select(Stressor, Trait, Justification) |>
+    gt::gt(groupname_col = "Stressor", caption = caption) |>
+    gt::tab_style(gt::cell_text(weight = "bold"), gt::cells_row_groups())
+}
+```
+
+```{r justify-animal}
+justify_table("Exposure_animal", "Why each animal trait is linked to a stressor")
+```
+
+```{r justify-plant}
+justify_table("Exposure_plant", "Why each plant trait is linked to a stressor")
+```
 
 ## Species list {#app-species .appendix}
 

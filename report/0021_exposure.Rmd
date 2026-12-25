@@ -195,9 +195,9 @@ dplyr::bind_rows(
 
 1. **Map.** Taxon names were matched to each database, and the variables that describe the same trait were lined up. For example, body mass comes from four databases.
 2. **Resolve.** Where databases overlap, one value per species was kept, using a fixed order of priority. Raw values were then converted to common classes, such as low, moderate and high.
-3. **Fill gaps.** Missing plant traits were imputed [TODO: method, from the Trait_impute project]. Animal traits were filled from literature. Values checked by hand always replace database or imputed values, and their source is recorded.
+3. **Fill gaps.** Missing plant traits were imputed with random forests, with or without phylogenetic information. [TODO: which version was used for which traits.] Missing animal traits were filled by hot-deck or cold-deck imputation, that is, with values from similar species in the dataset or from outside sources such as literature. [To check: this description of the two methods.] Values checked by hand always replace database or imputed values, and their source is recorded.
 4. **Score.** Classes became ordered numbers (for example, low, moderate, high = 1, 2, 3), yes/no traits became 1 or 0, and continuous traits, such as seed mass, were kept as measured.
-5. **Combine.** Strongly skewed traits were log-transformed. All traits were rescaled to the same range and reversed where a higher value lowers exposure. They were then averaged into stressor scores, and the stressor scores into one exposure score per species and scenario ([Combining scores](#combine)).
+5. **Combine.** Strongly skewed traits were log-transformed. All traits were rescaled to the same range and reversed where a higher value lowers exposure. They were then averaged into stressor scores, and the stressor scores into one exposure score per species and scenario ([Combining scores](#combine)). The exception is irreplaceable habitat features for animals, where the highest-scoring feature sets the group score.
 
 Steps 1 to 4 run in the Exposure project, separately for animals and plants. Step 5 runs in the RiskMap project (`010_coin_prep.R` and `020_coin_build.R`).
 

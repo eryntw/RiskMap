@@ -1,0 +1,31 @@
+group,iCode,values
+animal,hb,Number of habitat features used
+animal,dispersal,"1 = low (under 2 km, or cannot cross unsuitable habitat); 2 = moderate (2 to 20 km); 3 = high (over 20 km, and crosses unsuitable habitat)"
+animal,breed_cond,"1 = irruptive, or once a year; 2 = seasonal, depends on conditions; 3 = continuous"
+animal,irreplace_feature,"1 = depends on any of: hollows or other refuges, old growth, migration or connectivity, extensive burrows, arid habitat; 0 = none"
+animal,nest_sbs,1 = low (independent of vegetation layers); 2 = moderate (uses several vegetation types); 3 = high (tied to one layer that is often cleared)
+animal,ground_nest,1 = nests within 50 cm of the ground; 0 = other
+animal,ground_forage,0 to 100% of foraging within 50 cm of the ground
+animal,is_mammal,1 = mammal; 0 = other
+animal,bodymass,"1 = 35 to 5,500 g; 0 = outside this range"
+animal,activity,"0 = no exposure (animals other than birds, mammals, reptiles and amphibians); 1 = diurnal; 2 = crepuscular or cathemeral; 3 = nocturnal"
+animal,ubag_tolerance,1 = low (avoids cleared land); 2 = moderate (crosses some modified habitat); 3 = high (regularly uses modified land)
+animal,flight_height,"Time at rotor height: 0 = never or very rarely; 1 = low (part of the year, not daily); 2 = moderate (under 50% of daily active time); 3 = high (over 50%)"
+animal,wingload,0 = no wings; 1 = low (under 25 or over 90 N/m²); 2 = moderate (25 to 40 N/m²); 3 = high (40 to 90 N/m²)
+animal,lake_effect,1 = low (rarely uses open water); 2 = moderate (often forages around water); 3 = high (regularly lands on water)
+animal,freshwatersp,1 = low (independent of freshwater); 2 = moderate (uses freshwater habitat); 3 = high (amphibians and freshwater fish)
+animal,trophic,1 = herbivore; 2 = omnivore; 3 = carnivore; 4 = apex predator
+plant,soil,"Simpson diversity of soil classes, from 0 (one class) towards 1 (many)"
+plant,climate,"Simpson diversity of climate zones, from 0 (one zone) towards 1 (many)"
+plant,bioregion,"Simpson diversity of bioregions, from 0 (one region) towards 1 (many)"
+plant,seedbank,1 = weak (transient); 2 = moderate (persistent); 3 = strong (long-persistent)
+plant,resprout,1 = has a bud bank; 0 = none
+plant,seedmass,"Seed mass in mg, log-transformed"
+plant,maturity,1 = very short (2 years or less); 2 = short (over 2 years); 3 = moderate (over 5 years); 4 = long (over 10 years)
+plant,dispersal,"1 = low (inside animals, gravity or ballistic); 3 = moderate (other); 5 = high (wind); 2 and 4 = tie between two classes"
+plant,growthform,"1 = herb, graminoid; 2 = shrub, subshrub, hummock, tussock; 3 = tree, mallee"
+plant,recruit_special,"1 = needs a trigger (fire, flooding, mycorrhiza or major rainfall); 0 = none needed"
+plant,herb,1 = herb; 0 = other
+plant,lma,1 = low (under 70 g/m²); 2 = moderate (70 to 150 g/m²); 3 = high (over 150 g/m²)
+plant,pollination,"1 = biotic (animals); 0 = abiotic, or both"
+plant,ubag_tolerance,Records on modified land: 3 = under 10% (low tolerance); 2 = 10 to 50% (moderate); 1 = over 50% (high tolerance)
