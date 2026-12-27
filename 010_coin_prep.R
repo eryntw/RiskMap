@@ -123,7 +123,7 @@ tar_plan(
   tar_target(
     rd_animal,
     sync_animal$iData |>
-      dplyr::filter(is.na(iucn_status) & is.na(sdm_area)) |>
+      dplyr::filter(is.na(epbc_status) & is.na(sdm_area)) |>
       dplyr::distinct(uCode) |>
       dplyr::pull(uCode)
   ),

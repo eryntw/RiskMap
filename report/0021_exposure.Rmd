@@ -39,7 +39,21 @@ list_indicators <- function(coin, component) {
     dplyr::arrange(match(branch, meta$iCode))
 }
 
-exposure_traits <- purrr::map(coins, \(x) list_indicators(x, "exposure"))
+## stressors named as "not scored" in the text; names as in the StressorAnalysis sheet ##
+not_scored <- c("Concentrated herbivory pressure", "Fire regime alternation", "Hydrological change",
+                "Soil erosion", "Sensory disturbance")
+
+## traits of the stressors that at least one scenario uses ##
+exposure_traits <- purrr::imap(coins, \(x, grp) {
+  never_used <- purrr::map(settings$scenarios, \(s) as.character(unlist(s[[grp]]$drop))) |>
+    purrr::reduce(intersect)
+  list_indicators(x, "exposure") |>
+    dplyr::filter(!branch %in% never_used)
+})
+stopifnot(
+  "text says herbivore pressure is not scored: remove it in 010_coin_prep.R, or drop it in every scenario in scenarios.yaml" =
+    !any(purrr::map_lgl(exposure_traits, \(x) "herbivore" %in% x$branch))
+)
 
 # "Habitat Conversion" -> "Habitat conversion" ("PV" is kept)
 sentence_case <- function(x) gsub("(?<= )([A-Z])(?=[a-z])", "\\L\\1", x, perl = TRUE)
@@ -47,14 +61,14 @@ sentence_case <- function(x) gsub("(?<= )([A-Z])(?=[a-z])", "\\L\\1", x, perl = 
 
 ## Identify stressors {#stressors}
 
-A stressor is any factor that causes, or increases the likelihood of, adverse effects on species or ecosystems. Wind, solar and mining developments were broken down into stressors, and each one was described by the phase when it occurs, whether it acts directly or through another process, how far it reaches beyond the site, and how often and how long it acts (Table \@ref(tab:stressor-analysis)).
+A stressor is any factor that causes, or increases the likelihood of, adverse effects on species. Wind, solar and mining developments were broken down into stressors, and each one was described by the phase when it occurs, whether it acts directly or through another process, how far it reaches beyond the site, and how often and how long it acts (Table \@ref(tab:stressor-analysis)).
 
 ```{r stressor-analysis}
 readxl::read_excel(traits_xlsx, sheet = "StressorAnalysis") |>
   dplyr::rename_with(\(x) stringr::str_squish(x)) |>
-  dplyr::filter(!is.na(Phase)) |>  # stressors that have not been described yet
+  dplyr::filter(!Stressor %in% not_scored) |>
   dplyr::transmute(
-    Stressor  = stringr::str_replace(Stressor, "alternation", "alteration"),  # typo in the workbook
+    Stressor,
     Phase     = dplyr::if_else(stringr::str_count(Phase, ";") == 2, "All", Phase),
     Pathway   = `Impact pathway`,
     Reach     = `Off-site impact scale`,
@@ -67,7 +81,10 @@ readxl::read_excel(traits_xlsx, sheet = "StressorAnalysis") |>
   gt::gt(caption = "Stressors created by wind, solar and mining development. Phase: All = construction, operation and decommissioning. Reach: how far effects extend beyond the site. Duration: short = under 5 years, long = 5 to 20 years, permanent = over 20 years. Sensitivity: of semi-arid environments to the stressor")
 ```
 
-Not every stressor applies to every development or species group (Table \@ref(tab:stressors)). Fire regime, hydrology, soil erosion and sensory disturbance were identified but not scored. [To check: reason, for example no suitable trait data.]
+Not every stressor applies to every development or species group (Table \@ref(tab:stressors)). Some stressors were identified but not scored:
+
+- **Herbivore pressure:** animals and plants each had only one indicator, and its link to the stressor is not clear.
+- **Fire regime, hydrological change, soil erosion and sensory disturbance:** development is expected to cause these stressors, but the traits they directly affect are difficult to identify. The direction and size of their impact on species are also unclear.
 
 ```{r stressors}
 ## stressors = branches of `exposure`, minus those that scenarios.yaml drops for each scenario x group ##
@@ -87,7 +104,8 @@ stressor_table <- purrr::imap(settings$scenarios, \(by_group, scn) {
 }) |>
   dplyr::bind_rows() |>
   dplyr::mutate(Stressor = sentence_case(iName[1]), .by = iCode) |>  # one label per stressor
-  dplyr::summarise(assessed = stringr::str_to_sentence(paste(sort(unique(label)), collapse = " and ")),
+  dplyr::summarise(assessed = stringr::str_to_sentence(paste(sort(unique(label)), 
+                                                             collapse = " and ")),
                    .by = c(iCode, Stressor, scenario)) |>
   dplyr::mutate(scenario = scenario_names[scenario]) |>
   tidyr::pivot_wider(id_cols = c(iCode, Stressor), names_from = scenario,
@@ -97,48 +115,86 @@ stressor_table <- purrr::imap(settings$scenarios, \(by_group, scn) {
 gt::gt(stressor_table, caption = "Stressors scored for each development scenario, and the species groups scored against them. \u00d72 = the stressor counts double in the exposure score")
 ```
 
-Scenarios represent general development types, not the footprint or design of a particular project. Stressors expected to dominate a scenario count double. [TODO: one sentence on why these stressors were chosen.]
+Scenarios represent general development types, not the footprint or design of a particular project. Stressors expected to dominate a scenario were given a higher weight. These weights are a judgement and can be fine-tuned, for example when new evidence justifies a change or when proposed mitigation would reduce a stressor.
 
 ## Species-trait matrix (the database) {#species-trait}
 
+```{r record-deficient, include=FALSE}
+## taxa left out in 010_coin_prep.R because they have too little information ##
+rd_animal <- targets::tar_read(rd_animal, store = store_prep)
+rd_plant  <- targets::tar_read(rd_plant, store = store_prep)
+
+# e.g. "14 plant taxa", "1 plant taxon", "no animal taxa"
+n_left_out <- function(x, group) {
+  n <- length(x)
+  paste(if (n == 0) "no" else n, group, if (n == 1) "taxon" else "taxa")
+}
+```
+
 The species-trait matrix has one row per species and one column per trait. Animals and plants have separate matrices, because they respond to stressors through different traits. The matrices cover `r nrow(coins$animal$iData)` animal and `r nrow(coins$plant$iData)` plant taxa. A subspecies takes the values of its parent species where it has none of its own.
 
-Species with too little information to score were left out. [To check: plants without climate data, and animals with neither an IUCN status nor a distribution model. The script describes these as species with fewer than 10 records in the past 50 years.]
+Taxa with too little information to score, generally those with fewer than 10 records in the past 50 years, were left out. These are plants without climate data, and animals with neither an EPBC Act status nor a distribution model. This removed `r n_left_out(rd_plant, "plant")` and `r n_left_out(rd_animal, "animal")`.
 
 ## Stressor-trait matrix (the rules) {#stressor-trait}
 
-A trait is linked to a stressor only where there is a plausible mechanism, supported by literature or expert advice. For example, ground-nesting animals are easier for foxes and cats to reach, and plants that resprout recover better from repeated clearing. Each rule states what the trait measures and whether a higher value raises or lowers exposure (Tables \@ref(tab:traits-animal) and \@ref(tab:traits-plant)). A trait can serve more than one stressor. Scoring classes and evidence are in [Appendix A](#app-rules). [TODO: Appendix A from the Exposure_animal and Exposure_plant sheets.]
-
 ```{r trait-table, include=FALSE}
+## short wording of the trait values, condensed from the Scoring columns of Exposure_animal and Exposure_plant ##
+trait_values <- readr::read_csv(here::here("data", "report_trait_values.csv"), col_types = "ccc") |>
+  dplyr::mutate(values = gsub(" = ", "\u00a0=\u00a0", values))  # keeps "1 = low" on one line
+
+## a trait used under a second stressor has a suffix in the coins, e.g. dispersal_frag ##
+trait_rows <- purrr::imap(exposure_traits, \(x, grp) {
+  x |>
+    dplyr::mutate(
+      base      = stringr::str_remove(iCode, "_(ias|frag|po)$"),
+      is_repeat = base != iCode,
+      Trait     = stringr::str_replace(iName, "breath$", "breadth"),  # typo in the workbook
+      Branch    = sentence_case(Branch),
+      first_use = Branch[match(base, iCode)],
+      values    = trait_values$values[trait_values$group == grp][match(base, trait_values$iCode[trait_values$group == grp])]
+    )
+})
+stopifnot("a scored trait has no row in data/report_trait_values.csv" =
+            !anyNA(purrr::list_rbind(trait_rows)$values))
+
 trait_table <- function(x, caption) {
   x |>
     dplyr::transmute(
-      Branch             = sentence_case(Branch),
-      Trait              = stringr::str_replace(iName, "breath$", "breadth"),  # typo in the workbook
-      `What it measures` = Function,
-      `Higher value`     = dplyr::if_else(Direction > 0, "Raises exposure", "Lowers exposure"),
-      `Species with data` = paste0(round(with_data), "%")
+      Branch,
+      Trait,
+      `What it measures` = dplyr::if_else(is_repeat, paste("As under", tolower(first_use)), Function),
+      Values             = dplyr::if_else(is_repeat, paste("As under", tolower(first_use)), values)
     ) |>
     gt::gt(groupname_col = "Branch", caption = caption) |>
     gt::tab_style(gt::cell_text(weight = "bold"), gt::cells_row_groups())
 }
+
+# e.g. "habitat breadth, dispersal and breeding condition"
+reversed_traits <- function(grp) {
+  x <- dplyr::filter(trait_rows[[grp]], Direction < 0, !is_repeat)
+  # drop notes in brackets, e.g. "(>5 yr)"
+  as.character(knitr::combine_words(tolower(stringr::str_remove(x$Trait, " \\(.*\\)$")), oxford_comma = FALSE))
+}
 ```
 
+A trait is linked to a stressor only where there is a plausible mechanism, supported by literature or expert advice. For example, ground-nesting animals are easier for foxes and cats to reach, and plants that resprout recover better from repeated clearing. Tables \@ref(tab:traits-animal) and \@ref(tab:traits-plant) list what each trait measures and how its values were scored. A trait can serve more than one stressor. The reasons for choosing each trait are in the appendix ([Trait justifications](#app-rules)).
+
+For some traits, a higher value means lower exposure: `r reversed_traits("animal")` for animals, and `r reversed_traits("plant")` for plants. Their scores were reversed before they were combined.
+
 ```{r traits-animal}
-trait_table(exposure_traits$animal, "Stressor-trait matrix for animals, grouped by stressor")
+trait_table(trait_rows$animal, "Stressor-trait matrix for animals, grouped by stressor, with the value given to each trait class")
 ```
 
 ```{r traits-plant}
-trait_table(exposure_traits$plant, "Stressor-trait matrix for plants, grouped by stressor")
+trait_table(trait_rows$plant, "Stressor-trait matrix for plants, grouped by stressor, with the value given to each trait class")
 ```
 
 ## Sources of trait data {#trait-sources}
 
-Traits came from published databases, from species records overlaid on national maps, and from literature (Table \@ref(tab:trait-sources)). Birds and mammals are the best covered. For reptiles, amphibians and fish, more traits were coded by hand from literature.
+Traits came from published databases, from species records overlaid on national maps, and from literature (Table \@ref(tab:trait-sources)). Birds are the best covered. For mammals, reptiles, amphibians and fish, more traits were coded by hand from literature.
 
 ```{r trait-sources}
-## text at the start of a source variable -> name of the source; typed by hand ##
-# To check: rep_ and amp_ are guesses from the variable names
+## text at the start of a source variable -> name of the source, as in the Database_citations sheet ##
 animal_sources <- c(
   bb_          = "BirdBase",
   aub_         = "Australian Bird Data",
@@ -147,12 +203,12 @@ animal_sources <- c(
   eltb_        = "EltonTraits (birds)",
   eltm_        = "EltonTraits (mammals)",
   pan_         = "PanTHERIA",
-  rep_         = "ReptTraits [To check]",
-  amp_         = "AmphiBIO [To check]",
+  rep_         = "ReptTraits",
+  amp_         = "AmphiBIO",
   iucn_habitat = "IUCN Red List habitat classification",
   clim_        = "Species records on the K\u00f6ppen climate map",
   ala_         = "Atlas of Living Australia taxonomy",
-  `wing load`  = "Calculated from body mass and wing area [TODO: source of wing area]"
+  `wing load`  = "Wing loading"
 )
 plant_sources <- c(
   soil_    = "Species records on the Australian Soil Classification map",
@@ -164,7 +220,7 @@ plant_sources <- c(
 ## one row per rule x source variable, with the name of its source ##
 name_sources <- function(rules, sources, other) {
   rules |>
-    dplyr::filter(!coding_type %in% "cross_reference") |>
+    dplyr::filter(!coding_type %in% "cross_reference", !Stressor %in% not_scored) |>
     dplyr::mutate(source_var = dplyr::coalesce(dplyr::na_if(source_var, "NA"), "by hand")) |>
     tidyr::separate_longer_delim(source_var, stringr::regex("[;+]")) |>
     dplyr::mutate(source_var = stringr::str_squish(source_var)) |>
@@ -176,6 +232,36 @@ name_sources <- function(rules, sources, other) {
     }))
 }
 
+## Database_citations sheet: source -> key in the bib file ##
+bib_file   <- here::here("report", "all_refs.bib")
+bib_keys   <- stringr::str_match(readLines(bib_file, warn = FALSE), "^\\s*@\\w+\\{\\s*([^,\\s]+)")[, 2]
+source_key <- readxl::read_excel(traits_xlsx, sheet = "Database_citations") |>
+  dplyr::transmute(
+    Source = stringr::str_squish(`Database source`),
+    key    = stringr::str_squish(Citation)
+  ) |>
+  dplyr::filter(!is.na(key)) |>
+  dplyr::distinct()
+
+## key -> "Tobias et al. (2022)", written by pandoc in the style of the report ##
+# needed because pandoc does not read [@key] inside a gt table
+cite_text <- function(keys) {
+  files <- fs::file_temp(ext = c("md", "txt"))
+  writeLines(paste0("@", keys, "\n"), files[1])
+  rmarkdown::pandoc_convert(files[1], to = "plain", output = files[2], citeproc = TRUE,
+                            options = c("--wrap=none", "--metadata=suppress-bibliography:true",
+                                        paste0("--bibliography=", bib_file),
+                                        paste0("--csl=", here::here("report", "bib_style.csl"))))
+  text <- readLines(files[2], encoding = "UTF-8")
+  text <- text[text != ""]
+  stopifnot("pandoc did not return one citation per source" = length(text) == length(keys))
+  text
+}
+cited <- tibble::tibble(key = intersect(source_key$key, bib_keys)) |>
+  dplyr::mutate(text = cite_text(key),
+                # in HTML, link to the reference list
+                text = if (knitr::is_html_output()) paste0("[", text, "](#ref-", key, ")") else text)
+
 dplyr::bind_rows(
   Animals = name_sources(readxl::read_excel(traits_xlsx, sheet = "Rule_animal"), animal_sources,
                          other = "[TODO: name this source in the chunk trait-sources]"),
@@ -185,20 +271,34 @@ dplyr::bind_rows(
 ) |>
   dplyr::summarise(Traits = stringr::str_to_sentence(paste(unique(tolower(Trait)), collapse = "; ")),
                    .by = c(group, Source)) |>
+  dplyr::left_join(source_key, by = "Source") |>
+  dplyr::left_join(cited, by = "key") |>
+  dplyr::mutate(Citation = dplyr::case_when(!is.na(text) ~ text,
+                                            is.na(key)   ~ "[TODO: citation]",
+                                            .default     = paste0("[TODO: add ", key, " to the bib file]"))) |>
+  dplyr::select(group, Source, Citation, Traits) |>
   gt::gt(groupname_col = "group", caption = "Sources of trait data and the traits they inform") |>
+  gt::fmt_markdown(columns = Citation) |>
   gt::tab_style(gt::cell_text(weight = "bold"), gt::cells_row_groups())
 ```
 
-[TODO: version, access date and citation for each database. To check: which literature-coded traits used AI-assisted searches, and how they were verified.]
+```{r trait-sources-nocite, results="asis"}
+# puts the sources cited in the table in the reference list
+cat("\n---\nnocite: |\n  ", paste0("@", cited$key, collapse = ", "), "\n---\n\n", sep = "")
+```
+
+Australian Bird Data, EltonTraits, AmphiBIO, PanTHERIA and AVONET were accessed through the R package traitdata [@R-traitdata]. [TODO: version and access date for the other databases.]
+
+Some traits coded by hand were found with AI-assisted searches. These values were verified against the sources that the searches linked to. Where a value could not be verified, the value of a closely related species was used, or the trait was left as missing.
 
 ## General workflow {#exposure-workflow}
 
 1. **Map.** Taxon names were matched to each database, and the variables that describe the same trait were lined up. For example, body mass comes from four databases.
 2. **Resolve.** Where databases overlap, one value per species was kept, using a fixed order of priority. Raw values were then converted to common classes, such as low, moderate and high.
-3. **Fill gaps.** Missing plant traits were imputed with random forests, with or without phylogenetic information. [TODO: which version was used for which traits.] Missing animal traits were filled by hot-deck or cold-deck imputation, that is, with values from similar species in the dataset or from outside sources such as literature. [To check: this description of the two methods.] Values checked by hand always replace database or imputed values, and their source is recorded.
+3. **Imputation.** For each plant trait with gaps, several imputation methods were tested and the best-performing one was used. The methods were the taxon mode (categorical traits) or taxon median (continuous traits), and random forests (missForest) with or without phylogenetic information. The mode or median was taken within the genus where possible, then within the family, and then within broader groups. Missing animal traits were filled by hot-deck imputation, which uses observed values from similar species in the dataset, or by cold-deck imputation, which uses values from an external reference source. Values checked by hand always replace database or imputed values, and their source is recorded.
 4. **Score.** Classes became ordered numbers (for example, low, moderate, high = 1, 2, 3), yes/no traits became 1 or 0, and continuous traits, such as seed mass, were kept as measured.
-5. **Combine.** Strongly skewed traits were log-transformed. All traits were rescaled to the same range and reversed where a higher value lowers exposure. They were then averaged into stressor scores, and the stressor scores into one exposure score per species and scenario ([Combining scores](#combine)). The exception is irreplaceable habitat features for animals, where the highest-scoring feature sets the group score.
+5. **Aggregation.** The R package COINr [@COINr2022] was used to build the indicator, so that data treatment, normalisation and aggregation are systematic and documented. Each combination of scenario and species group, with and without imputed Pressure values, is kept as a separate variant that records its data, settings and results. In each variant, strongly skewed traits were log-transformed (treatment), and all traits were rescaled to the same range and reversed where a higher value lowers exposure (normalisation). Traits were then aggregated using the arithmetic mean into stressor scores, and stressor scores into one exposure score per species ([Combining scores](#combine)). The exception is irreplaceable habitat features for animals, where the highest-scoring feature sets the group score.
 
 Steps 1 to 4 run in the Exposure project, separately for animals and plants. Step 5 runs in the RiskMap project (`010_coin_prep.R` and `020_coin_build.R`).
 
-**Limits.** Some traits are indirect measures of the mechanism, and many class boundaries rest on convention or expert judgement. Data gaps are uneven: semi-arid plants are under-represented in AusTraits, and leaf mass per area and recruitment triggers were missing for most plants before imputation. [To check: missing rates are in the source_missrate column of the Rule_plant sheet.]
+**Limits.** Some traits are indirect measures of the mechanism, and many class boundaries rest on convention or expert judgement. Data gaps are uneven: semi-arid plants are under-represented in AusTraits, and leaf mass per area, infrequent recruitment and resprouting were missing for more than half of the plants before imputation (Table \@ref(tab:missing-plant)).

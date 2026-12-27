@@ -34,6 +34,31 @@ justify_table("Exposure_animal", "Why each animal trait is linked to a stressor"
 justify_table("Exposure_plant", "Why each plant trait is linked to a stressor")
 ```
 
+## Missing plant trait data {#app-missing .appendix}
+
+Table \@ref(tab:missing-plant) shows how often each plant trait had no value in the source data. Gaps were filled by imputation ([General workflow](#exposure-workflow)), except that plants without climate data were left out ([Species-trait matrix](#species-trait)).
+
+```{r missing-plant}
+# `traits_xlsx`, `not_scored` and `trait_rows` come from 0021_exposure_indicator.Rmd
+## share of plants with no value before imputation: source_missrate column of the Rule_plant sheet ##
+plant_missing <- readxl::read_excel(traits_xlsx, sheet = "Rule_plant") |>
+  dplyr::filter(!is.na(source_missrate), !Stressor %in% not_scored) |>
+  dplyr::distinct(iCode = scored_var, missing = as.numeric(source_missrate)) |>
+  dplyr::left_join(dplyr::select(trait_rows$plant, iCode, Trait), by = "iCode") |>
+  dplyr::arrange(dplyr::desc(missing))
+stopifnot(
+  "a trait in Rule_plant is not among the scored plant traits" = !anyNA(plant_missing$Trait),
+  "a trait has more than one missing rate in Rule_plant"       = !anyDuplicated(plant_missing$iCode),
+  "0021 (Limits) names other traits as missing for more than half of the plants" =
+    setequal(plant_missing$iCode[plant_missing$missing > 50], c("lma", "recruit_special", "resprout"))
+)
+
+plant_missing |>
+  dplyr::transmute(Trait, `Missing before imputation (%)` = missing) |>
+  gt::gt(caption = "Share of plant taxa with no value for each trait before imputation") |>
+  gt::fmt_number(columns = 2, decimals = 1)
+```
+
 ## Species list {#app-species .appendix}
 
 [TODO: species, group, listing status, sensitivity, data confidence, zone-setting pathway.]

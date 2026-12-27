@@ -29,6 +29,7 @@ tar_plan(
       "report/figures/framework_chart.png",   # drawn by common/framework_chart.R
       # results and settings used in the aims and methodology chapters (0010, 0020 to 0023)
       "settings/scenarios.yaml",
+      "data/report_trait_values.csv",   # trait values listed in 0021
       "data/reference_profiles.csv",   # cut-offs quoted in 0023
       fs::path(tars$mapsdm$store, "objects", "sdm_tables"),   # species tables, from 030
       fs::path(tars$zone$store, "objects", "zone_thresholds"),   # from 040
