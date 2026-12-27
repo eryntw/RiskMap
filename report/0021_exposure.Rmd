@@ -1,4 +1,4 @@
-# Construction of the exposure composite indicator {#exposure}
+# Exposure {#exposure}
 
 <!-- Search for "TODO" (missing) and "To check" (drafted from notes, needs confirming). -->
 
@@ -19,6 +19,7 @@ coins <- list(animal = targets::tar_read(coin_a, store = store_prep),
 # also used in 0022_pressure_indicator.Rmd
 list_indicators <- function(coin, component) {
   meta <- coin$iMeta
+  taxa <- dplyr::filter(coin$iData, !startsWith(uCode, "REF_"))  # reference species are not real taxa
   
   # climb from an indicator to the branch directly under the component
   find_branch <- function(code) {
@@ -33,7 +34,7 @@ list_indicators <- function(coin, component) {
     dplyr::mutate(
       branch    = purrr::map_chr(iCode, find_branch),
       Branch    = meta$iName[match(branch, meta$iCode)],
-      with_data = purrr::map_dbl(iCode, \(x) 100 * mean(!is.na(coin$iData[[x]])))
+      with_data = purrr::map_dbl(iCode, \(x) 100 * mean(!is.na(taxa[[x]])))
     ) |>
     dplyr::filter(!is.na(branch)) |>
     dplyr::arrange(match(branch, meta$iCode))
@@ -104,8 +105,7 @@ stressor_table <- purrr::imap(settings$scenarios, \(by_group, scn) {
 }) |>
   dplyr::bind_rows() |>
   dplyr::mutate(Stressor = sentence_case(iName[1]), .by = iCode) |>  # one label per stressor
-  dplyr::summarise(assessed = stringr::str_to_sentence(paste(sort(unique(label)), 
-                                                             collapse = " and ")),
+  dplyr::summarise(assessed = stringr::str_to_sentence(paste(sort(unique(label)), collapse = " and ")),
                    .by = c(iCode, Stressor, scenario)) |>
   dplyr::mutate(scenario = scenario_names[scenario]) |>
   tidyr::pivot_wider(id_cols = c(iCode, Stressor), names_from = scenario,
@@ -295,9 +295,9 @@ Some traits coded by hand were found with AI-assisted searches. These values wer
 
 1. **Map.** Taxon names were matched to each database, and the variables that describe the same trait were lined up. For example, body mass comes from four databases.
 2. **Resolve.** Where databases overlap, one value per species was kept, using a fixed order of priority. Raw values were then converted to common classes, such as low, moderate and high.
-3. **Imputation.** For each plant trait with gaps, several imputation methods were tested and the best-performing one was used. The methods were the taxon mode (categorical traits) or taxon median (continuous traits), and random forests (missForest) with or without phylogenetic information. The mode or median was taken within the genus where possible, then within the family, and then within broader groups. Missing animal traits were filled by hot-deck imputation, which uses observed values from similar species in the dataset, or by cold-deck imputation, which uses values from an external reference source. Values checked by hand always replace database or imputed values, and their source is recorded.
+3. **Impute.** For each plant trait with gaps, several imputation methods were tested and the best-performing one was used. The methods were the taxon mode (categorical traits) or taxon median (continuous traits), and random forests (missForest) with or without phylogenetic information. The mode or median was taken within the genus where possible, then within the family, and then within broader groups. Missing animal traits were filled by hot-deck imputation, which uses observed values from similar species in the dataset, or by cold-deck imputation, which uses values from an external reference source. Values checked by hand always replace database or imputed values, and their source is recorded.
 4. **Score.** Classes became ordered numbers (for example, low, moderate, high = 1, 2, 3), yes/no traits became 1 or 0, and continuous traits, such as seed mass, were kept as measured.
-5. **Aggregation.** The R package COINr [@COINr2022] was used to build the indicator, so that data treatment, normalisation and aggregation are systematic and documented. Each combination of scenario and species group, with and without imputed Pressure values, is kept as a separate variant that records its data, settings and results. In each variant, strongly skewed traits were log-transformed (treatment), and all traits were rescaled to the same range and reversed where a higher value lowers exposure (normalisation). Traits were then aggregated using the arithmetic mean into stressor scores, and stressor scores into one exposure score per species ([Combining scores](#combine)). The exception is irreplaceable habitat features for animals, where the highest-scoring feature sets the group score.
+5. **Aggregate.** The R package COINr [@COINr2022] was used to build the indicator, so that data treatment, normalisation and aggregation are systematic and documented. Each combination of scenario and species group, with and without imputed Pressure values, is kept as a separate variant that records its data, settings and results. In each variant, strongly skewed traits were log-transformed (treatment), and all traits were rescaled to the same range and reversed where a higher value lowers exposure (normalisation). Traits were then aggregated using the arithmetic mean into stressor scores, and stressor scores into one exposure score per species ([Combining scores](#combine)). The exception is irreplaceable habitat features for animals, where the highest-scoring feature sets the group score.
 
 Steps 1 to 4 run in the Exposure project, separately for animals and plants. Step 5 runs in the RiskMap project (`010_coin_prep.R` and `020_coin_build.R`).
 

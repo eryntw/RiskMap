@@ -8,11 +8,11 @@ Vulnerability is the top-level composite indicator. It combines two components t
 
 - **Exposure:** what could a proposed development do to the species? As in a workplace risk assessment, each development type is broken down into stressors (the hazards), and species traits determine how strongly each stressor applies (Table \@ref(tab:stressors)).
 
-- **Pressure:** how much impact has the species already experienced? This is compiled from existing evidence, such as conservation listings, range size and modelled habitat.
+- **Pressure:** how much impact has the species already experienced? This is compiled from existing evidence, such as conservation status, range size and modelled habitat.
 
 Scoring them separately keeps past impact separate from the estimated risk of a new development.
 
-```{r framework-chart, fig.cap="How exposure and pressure lead to the vulnerability map and the zoning map. Exposure is scored separately for each scenario and species group; pressure is the same in every scenario. Dashed boxes show how missing values were imputed", fig.alt="Flow chart. Stressors of the wind, solar and mining scenarios are combined with animal and plant traits to give exposure, separately for animals and plants. Listings, range and habitat give pressure. Missing values are imputed first: hot or cold deck for animal traits, random forest with or without phylogeny for plant traits, and the median of the same kingdom and EPBC category for pressure. The mean of exposure and pressure is the vulnerability score, and a risk matrix of the two gives the zone rating. Both are applied to species distributions, giving a vulnerability map and a zoning map."}
+```{r framework-chart, fig.cap="How exposure and pressure lead to the vulnerability map and the zoning map. Exposure is scored separately for each scenario and species group; pressure is the same in every scenario. Dashed boxes show how missing values were imputed", fig.alt="Flow chart. Stressors of the wind, solar and mining scenarios are combined with animal and plant traits to give exposure, separately for animals and plants. Conservation status, range and habitat give pressure. Missing values are imputed first: hot or cold deck for animal traits, random forest with or without phylogeny for plant traits, and the median of the same kingdom and EPBC status for pressure. The mean of exposure and pressure is the vulnerability score, and a risk matrix of the two gives the zone rating. Both are applied to species distributions, giving a vulnerability map and a zoning map."}
 # drawn by common/framework_chart.R
 knitr::include_graphics("figures/framework_chart.png")
 ```
@@ -95,7 +95,7 @@ ggplot2::ggplot() +
 ## General limitations {#general-limits}
 
 - **Exposure:** traits are proxies for how a species responds, and the links between traits and stressors are assumed to hold in semi-arid South Australia without local validation. Stressors are treated as independent, so combined effects may be under- or overstated.
-- **Pressure:** listings and records are more complete for well-studied groups, such as birds, than for plants. Population genetics and past habitat fragmentation are not captured.
+- **Pressure:** conservation status and records are more complete for well-studied groups, such as birds, than for plants. Population genetics and past habitat fragmentation are not captured.
 - **Both:** the relative importance of indicators is a judgement, and vulnerability may be understated for species with little data (see [Imputation](#pressure-workflow)).
 
 The scores support regional planning and do not replace site assessment.

@@ -2,7 +2,7 @@
 
 ## Zoning thresholds: reference species {#zoning}
 
-Zones do not come from the vulnerability score. Exposure and pressure are each rated go, application or no-go against reference species, and a risk matrix combines the two ratings ([next section](#risk-matrix)).
+Zones do not come from the vulnerability score. Exposure and pressure are each rated go, application or no-go against reference species, and a [risk matrix](#risk-matrix) combines the two ratings.
 
 The thresholds are the scores of two made-up reference species, set separately for animals and plants. Most trait values are scored in three tiers: low (1), moderate (2) and high (3). The reference species are placed relative to these tiers.
 
@@ -82,7 +82,7 @@ targets::tar_read(zone_thresholds, store = here::here(tars$zone$store)) |>
                  status_Yellow = "Pressure: yellow", status_Red = "Pressure: red")
 ```
 
-**Why.** Thresholds based on the assessed species themselves, such as fixed shares of species per zone, or on their listing status would be circular. Reference species fix the thresholds in advance and give them an ecological meaning.
+**Why.** Thresholds based on the assessed species themselves, such as fixed shares of species per zone, or on their conservation status would be circular. Reference species fix the thresholds in advance and give them an ecological meaning.
 
 **Limit.** The yellow and red positions are a judgement and changing 50% to 75% threshold can lead to massive zone change.
 

@@ -29,3 +29,12 @@ plant,herb,1 = herb; 0 = other
 plant,lma,1 = low (under 70 g/m²); 2 = moderate (70 to 150 g/m²); 3 = high (over 150 g/m²)
 plant,pollination,"1 = biotic (animals); 0 = abiotic, or both"
 plant,ubag_tolerance,Records on modified land: 3 = under 10% (low tolerance); 2 = 10 to 50% (moderate); 1 = over 50% (high tolerance)
+pressure,epbc_status,0 = not listed; 1 = Conservation Dependent; 2 = Vulnerable; 3 = Endangered; 4 = Critically Endangered
+pressure,iucn_status,0 = Least Concern; 1 = Near Threatened; 2 = Vulnerable; 3 = Endangered; 4 = Critically Endangered
+pressure,aoo,Area in km²
+pressure,eoo,Area in km²
+pressure,eooSA,0 to 100% of the extent of occurrence
+pressure,aooSA,0 to 100% of the area of occupancy
+pressure,capadprotected,0 to 100% of the suitable habitat
+pressure,legalprotected,0 to 100% of the suitable habitat
+pressure,sdm_area,Area in square kilometers
