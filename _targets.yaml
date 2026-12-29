@@ -13,6 +13,9 @@ zone:
 mapepbc:
   script: ../RiskMap/050_mapepbc.R
   store: ../../out/RiskMap/aus_imcra_prov_dissolve______0__P50Y__sa_br_dissolve/30__30__P1Y__species--subspecies/mapepbc
+pixelmap:
+  script: ../RiskMap/060_pixelmap.R
+  store: ../../out/RiskMap/aus_imcra_prov_dissolve______0__P50Y__sa_br_dissolve/30__30__P1Y__species--subspecies/pixelmap
 report_prep:
   script: ../RiskMap/080_report_prep.R
   store: ../../out/RiskMap/aus_imcra_prov_dissolve______0__P50Y__sa_br_dissolve/30__30__P1Y__species--subspecies/report_prep

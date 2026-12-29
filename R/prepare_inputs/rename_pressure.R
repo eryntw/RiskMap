@@ -9,7 +9,7 @@ rename_pressure <- function(x) {
                 eoo            = sa_eoo_km_2,
                 legalprotected = pct_in_protected,
                 capadprotected = pct_in_capad,
-                sdm_area       = suitable_area_km2,
+                sdm_area       = suitable_area_ha,
                 eooSA          = sa_eoo_region_contrib_percent,
                 aooSA          = sa_aoo_region_contrib_percent
   )

@@ -61,4 +61,26 @@ plant_missing |>
 
 ## Species list {#app-species .appendix}
 
-[TODO: species, group, listing status, sensitivity, data confidence, zone-setting pathway.]
+Table \@ref(tab:species-list) gives the zone rating of every mapped species under each development type, using the main settings, and its highest vulnerability score.
+
+```{r species-list}
+# `ratings` and `species_area` come from 0030_results.Rmd
+area_short <- c(usg = "Upper Spencer Gulf", bp = "Braemar")
+area_label <- function(region) if (all(names(region_names) %in% region)) "Both" else area_short[[unique(region)]]
+
+ratings |>
+  dplyr::left_join(dplyr::distinct(species_area, region, Species, epbc_rating), by = c("region", "Species")) |>
+  dplyr::mutate(area    = area_label(region),
+                epbc    = dplyr::coalesce(dplyr::first(epbc_rating, na_rm = TRUE), "\u2013"),
+                highest = round(max(score_vuln, na.rm = TRUE)),
+                .by = uCode) |>
+  dplyr::mutate(zone = c(go = "G", application = "A", no_go = "N")[as.character(zone)]) |>  # letters keep the columns narrow
+  dplyr::distinct(Group, Species, Common, area, epbc, highest, Development, zone) |>
+  dplyr::arrange(Development) |>
+  tidyr::pivot_wider(names_from = Development, values_from = zone, values_fill = "\u2013") |>
+  dplyr::arrange(Group, Species) |>
+  dplyr::rename(`Common name` = Common, `Pilot area` = area, `EPBC status` = epbc, Score = highest) |>
+  gt::gt(groupname_col = "Group", caption = "Mapped species, their EPBC Act status, highest vulnerability score across development types, and zone rating for each development type. G = go, A = application, N = no-go") |>
+  gt::tab_style(gt::cell_text(weight = "bold"), gt::cells_row_groups()) |>
+  gt::tab_style(gt::cell_text(style = "italic"), gt::cells_body(columns = Species))
+```

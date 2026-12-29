@@ -54,7 +54,7 @@ pressure_table |>
 ```{r red-list-date, include=FALSE}
 ## Red List access date = when the target `pressure` was last built in the Pressure project ##
 red_list_date <- targets::tar_meta(names = tidyselect::any_of("pressure"), fields = "time",
-                                   store = tars$Pressure$regcont$store)$time
+                                   store = here::here(tars$Pressure$regcont$store))$time
 stopifnot("no time stamp for the target `pressure` in the Pressure project" =
             length(red_list_date) == 1 && !is.na(red_list_date))
 red_list_date <- paste(as.integer(format(red_list_date, "%d")), format(red_list_date, "%B %Y"))  # e.g. "5 May 2026"

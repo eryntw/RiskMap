@@ -1,24 +1,336 @@
 # Results {#results}
 
-<!-- Lead with the map. One message per figure, stated in the sentence before it. Interpretation belongs in the discussion. -->
+<!-- One message per figure or table, stated in the text before it. Numbers in the text come from the targets.
+     Interpretation belongs in the discussion. Search for "TODO" for sentences that need the final numbers. -->
 
-## Zoning map {#zone-map}
+```{r results-functions, include=FALSE}
+## functions used in this chapter, one per file; each file explains its arguments ##
+# TODO: set this to your folder for report functions, relative to the project root
+report_functions <- here::here("R", "report")
 
-[TODO: one sentence stating what the map shows.]
+function_files <- list.files(report_functions, pattern = "\\.R$", full.names = TRUE)
+if (length(function_files) == 0) stop("No R files in ", report_functions, ": set report_functions in 0030_results.Rmd")
+purrr::walk(function_files, \(f) source(f, local = knitr::knit_global(), encoding = "UTF-8"))
+```
 
-```{r zonemap, eval=FALSE, fig.cap="Zones for [development type] in [pilot area]"}
-# swap in the real target name, then remove eval=FALSE
-targets::tar_read(zone_map, store = store("riskmap"))
+```{r results-data, include=FALSE}
+# `tars` comes from index.Rmd; `settings`, `region_names`, `scenario_names` and `sdm_tables` from 0010_aims.Rmd,
+# `pilot_areas` from 0020_methodology.Rmd, `main_ref_set` and `zone_names` from 0023_zone.Rmd
+main_variant <- "impute"  # variant of the final maps
+alt_ref_set  <- setdiff(unlist(settings$zoning$ref_sets), main_ref_set)
+stopifnot("text says the alternative red threshold is 75%, but zoning: ref_sets: differs" = identical(alt_ref_set, "red75"))
+
+## 030 and 040 ##
+store_map    <- here::here(tars$mapsdm$store)
+zone_area    <- targets::tar_read(zone_area,    store = here::here(tars$zone$store))
+zone_species <- targets::tar_read(zone_species, store = here::here(tars$zone$store))
+mapped       <- targets::tar_read(vuln_sdm_tbl, store = store_map)  # species on the maps, one row per region
+stopifnot(
+  "zone_area is from an older 040: update R/zone_functions.R and 040_zone.R, then rerun 040" =
+    all(c("ref_set", "scenario", "group", "region", "variant") %in% names(zone_area)) &&
+    all(names(region_names) %in% zone_area$region)
+)
+
+## output folders, as in 040_zone.R and 050_mapepbc.R ##
+out_root <- fs::path_norm(fs::path(store_map, ".."))
+zone_dir <- fs::path(out_root, settings$zoning$out_folder)
+epbc_dir <- fs::path(out_root, paste0(settings$zoning$out_folder, "_epbc"))
+
+epbc_area <- readr::read_csv(fs::path(epbc_dir, "epbc_zone_area.csv"), show_col_types = FALSE)
+stopifnot("epbc_zone_area.csv is from an older 050: rerun 050" =
+            "ref_set" %in% names(epbc_area) && all(names(region_names) %in% epbc_area$region))
+
+epbc_codes <- unique(readr::read_csv(fs::path(epbc_dir, "epbc_zone_species.csv"), show_col_types = FALSE)$uCode)
+
+## area of every zone in the merged and group maps ##
+areas <- fill_zones(zone_area, zone_names, region_names, scenario_names)
+main  <- dplyr::filter(areas, ref_set == main_ref_set, variant == main_variant)
+
+## one row per mapped species x region x scenario, with its ratings ##
+ratings <- mapped |>
+  dplyr::filter(variant == main_variant) |>
+  dplyr::distinct(group, scenario, region, uCode, search_term) |>
+  dplyr::left_join(zone_species |>
+                     dplyr::filter(variant == main_variant, ref_set == main_ref_set) |>
+                     dplyr::select(group, scenario, uCode, uName, score_vuln, zone_exposure, zone_status, zone),
+                   by = c("group", "scenario", "uCode"), relationship = "many-to-one") |>
+  dplyr::mutate(
+    Species = stringr::str_squish(search_term),
+    Common  = dplyr::coalesce(uName, "\u2013"),
+    Group   = stringr::str_to_sentence(paste0(group, "s")),
+    # which rating is stricter; a species with one rating follows that one
+    lead    = {
+      e <- dplyr::coalesce(match(zone_exposure, names(zone_names)), 0L)
+      p <- dplyr::coalesce(match(zone_status,   names(zone_names)), 0L)
+      dplyr::case_when(e > p ~ "exposure", p > e ~ "pressure", .default = "both")
+    }
+  ) |>
+  add_labels(region_names, scenario_names)
+stopifnot(
+  "a mapped species has no zone: rerun 040"          = !anyNA(ratings$zone),
+  "a species is listed twice for one pilot area map" = !anyDuplicated(ratings[c("scenario", "region", "uCode")])
+)
+n_mapped <- dplyr::n_distinct(ratings$uCode)
+
+## area on which each species is predicted: final_area of sdm_tables, in hectares ##
+species_area <- sdm_tables |>
+  purrr::map(\(x) dplyr::transmute(x, Species = stringr::str_squish(taxa), epbc_rating, area_km2 = final_area / 100)) |>
+  dplyr::bind_rows(.id = "region") |>
+  dplyr::left_join(dplyr::filter(main, group == "merged") |>
+                     dplyr::summarise(zoned_km2 = sum(area_km2), .by = c(region, scenario)) |>
+                     dplyr::summarise(zoned_km2 = max(zoned_km2), .by = region),
+                   by = "region") |>
+  dplyr::mutate(share = 100 * area_km2 / zoned_km2)
+
+## EPBC-listed species only, compared with all species: same thresholds and risk matrix (050_mapepbc.R) ##
+epbc_main <- fill_zones(epbc_area, zone_names, region_names, scenario_names) |>
+  dplyr::filter(ref_set == main_ref_set, variant == main_variant, group == "merged")
+epbc_compare <- dplyr::left_join(
+  compare_area(dplyr::filter(main, group == "merged")),
+  compare_area(epbc_main) |> dplyr::select(region, scenario, epbc_zoned = zoned, epbc_no_go = no_go),
+  by = c("region", "scenario")
+) |>
+  # a map without any EPBC species has no rows in epbc_area
+  dplyr::mutate(dplyr::across(c(epbc_zoned, epbc_no_go), \(x) dplyr::coalesce(x, 0)),
+                kept       = dplyr::if_else(no_go > 0, 100 * epbc_no_go / no_go, NA),
+                blank      = pmax(zoned - epbc_zoned, 0),
+                blank_pct  = 100 * blank / zoned,
+                epbc_pct   = 100 * epbc_no_go / zoned) |>
+  dplyr::arrange(Region, Development)
+# EPBC species are a subset of all species, so their zones can't cover more (0.1% allows for rounding)
+stopifnot("the EPBC-only maps have more no-go or zoned area than the all-species maps: rerun 040, then 050" =
+            all(epbc_compare$epbc_no_go <= epbc_compare$no_go * 1.001 & epbc_compare$epbc_zoned <= epbc_compare$zoned * 1.001))
+
+stopifnot("a species covers much more than the zoned area: is final_area still in hectares?" =
+            all(species_area$share < 110, na.rm = TRUE))
+```
+
+```{r map-settings, include=FALSE}
+invisible(loadNamespace("sf"))  # needed to filter pilot_areas
+scenarios        <- scenario_names[names(settings$scenarios)]  # panels follow the order in scenarios.yaml
+basemap_provider <- "Esri.WorldImagery"
+
+pilot_area <- purrr::map(region_names, \(x) pilot_areas[pilot_areas$region == x, ])
+
+## same settings for both pilot areas ##
+zone_maps <- purrr::imap(pilot_area, \(area, region) {
+  plot_zones(region, area, scenarios, zone_names, zone_dir, epbc_dir,
+             ref_set = main_ref_set, variant = main_variant,
+             basemap_dir = here::here("data"), provider = basemap_provider)
+})
+vuln_maps <- purrr::imap(pilot_area, \(area, region) {
+  plot_vulnerability(region, area, scenarios,
+                     groups      = unlist(settings$zoning$groups),
+                     score_range = range(unlist(settings$normalisation$range)),
+                     variant     = main_variant,
+                     map_pattern = settings$zoning$map_pattern,
+                     map_dir     = fs::path(out_root, "riskmap_tiff", main_variant))
+})
+```
+
+```{r hierarchy-data, include=FALSE}
+# `coins`, `exposure_traits` and sentence_case() come from 0021_exposure_indicator.Rmd,
+# `pressure_indicators` from 0022_pressure_indicator.Rmd
+
+## indicators that are scored: stressors no scenario uses are left out, as in 0021 ##
+scored <- purrr::map(rlang::set_names(names(coins)), \(grp) {
+  list(exposure = exposure_traits[[grp]]$iCode,
+       pressure = pressure_indicators$iCode[pressure_indicators$group == grp])
+})
+stopifnot("text says animals and plants share the same pressure indicators, but they differ" =
+            setequal(scored$animal$pressure, scored$plant$pressure))
+
+## names as in the rest of the report ##
+hierarchy_meta <- purrr::map(coins, \(coin) {
+  dplyr::mutate(coin$iMeta,
+                iName = dplyr::if_else(iCode == "status", "Pressure", sentence_case(iName)),
+                iName = stringr::str_replace(iName, "breath$", "breadth"),  # typo in the workbook
+                iName = stringr::str_remove(iName, " \\(>5 yr\\)$"))       # too long for its box
+})
+```
+
+`r n_mapped` species of concern have both a vulnerability score and a distribution map, and were used to zone the pilot areas. Unless stated otherwise, results use the imputed scores and the main red threshold (50%), and percentages are shares of the zoned area, that is, where at least one of these species is predicted to occur.
+
+## Overview of the indicators {#hierarchy}
+
+Vulnerability is built from the bottom up: indicators are averaged into groups or stressors, these into exposure and pressure, and these two into vulnerability ([Combining scores](#combine)). Figures \@ref(fig:hierarchy-animal) and \@ref(fig:hierarchy-plant) show which indicators sit under which composite indicator. Animals have `r length(scored$animal$exposure)` exposure indicators and plants have `r length(scored$plant$exposure)`. Both groups share the same `r length(scored$animal$pressure)` pressure indicators. An indicator that serves two stressors appears, and is counted, under each.
+
+```{r hierarchy-animal, fig.cap="Hierarchy of the composite indicators for animals, from vulnerability (left) to individual indicators (right). All stressors scored in at least one development type are shown. Box height reflects the number of indicators, not their weight", fig.alt="Diagram of the animal indicators. Vulnerability divides into exposure and pressure, exposure into stressors and traits, and pressure into groups of indicators.", fig.width=7, fig.height=6.2}
+plot_hierarchy(unlist(scored$animal), hierarchy_meta$animal, coins$animal$iData)
+```
+
+```{r hierarchy-plant, fig.cap="Hierarchy of the composite indicators for plants, from vulnerability (left) to individual indicators (right). All stressors scored in at least one development type are shown. Box height reflects the number of indicators, not their weight", fig.alt="Diagram of the plant indicators. Vulnerability divides into exposure and pressure, exposure into stressors and traits, and pressure into groups of indicators.", fig.width=7, fig.height=5.6}
+plot_hierarchy(unlist(scored$plant), hierarchy_meta$plant, coins$plant$iData)
+```
+
+## Zoning maps {#zone-map}
+
+Figures \@ref(fig:zone-map-usg) and \@ref(fig:zone-map-bp) compare the zones from all species of concern with the zones from EPBC-listed species only. Both use the same thresholds and risk matrix. With all species, `r share_in(main, "no_go")` of the zoned area is no-go, depending on the pilot area and development type. With EPBC-listed species only, it is `r pct_range(epbc_compare$epbc_pct)`.
+
+Where the satellite image shows through, no assessed species is predicted. On the EPBC-only maps this covers `r pct_range(epbc_compare$blank_pct)` of the area zoned with all species. These locations would have no species evidence to guide development if only EPBC-listed species were considered.
+
+[TODO: one sentence on where the two maps differ most.]
+
+```{r zone-map-usg, fig.cap=paste0("Proposed zones in ", region_names[["usg"]], " for all species of concern (left) and EPBC-listed species only (right), by development type. Satellite image showing through = no assessed species predicted. ", basemap_credit(basemap_provider)), fig.alt=paste("Pairs of maps of go, application and no-go zones in", region_names[["usg"]], "for each development type. Left: all species of concern. Right: EPBC-listed species only."), fig.width=6.5, fig.height=7.8}
+zone_maps$usg
+```
+
+```{r zone-map-bp, fig.cap=paste0("Proposed zones in ", region_names[["bp"]], " for all species of concern (left) and EPBC-listed species only (right), by development type. Satellite image showing through = no assessed species predicted. ", basemap_credit(basemap_provider)), fig.alt=paste("Pairs of maps of go, application and no-go zones in", region_names[["bp"]], "for each development type. Left: all species of concern. Right: EPBC-listed species only."), fig.width=6.5, fig.height=7.8}
+zone_maps$bp
 ```
 
 ## Area in each zone {#zone-area}
 
-[TODO: table of area (km^2^) and percentage by zone, pilot area and development type.]
+Table \@ref(tab:zone-area-table) gives the area of each zone. Mapped separately, animals place `r share_in(main, "no_go", "animal")` of their zoned area in no-go, and plants `r share_in(main, "no_go", "plant")`.
 
-## What drives the zones {#drivers}
+```{r zone-area-table}
+main |>
+  dplyr::filter(group == "merged") |>
+  dplyr::mutate(value = paste0(km2(area_km2), " (", pct(pct_area), ")"),
+                zone  = factor(zone_names[zone], levels = zone_names)) |>
+  dplyr::arrange(Region, Development, zone) |>
+  dplyr::select(Region, Development, zone, value) |>
+  tidyr::pivot_wider(names_from = zone, values_from = value) |>
+  dplyr::mutate(Region = as.character(Region)) |>
+  gt::gt(groupname_col = "Region",
+         caption = "Area of each zone in km\u00b2, with its share of the zoned area, for animals and plants combined") |>
+  gt::tab_style(gt::cell_text(weight = "bold"), gt::cells_row_groups()) |>
+  gt::cols_align("left", columns = Development) |>
+  gt::cols_align("right", columns = -Development)
+```
 
-[TODO: the species, traits or pressures that most often set the score.]
+## Comparison with EPBC-listed species only {#epbc-zones}
 
-## Sensitivity to our choices {#robustness}
+```{r epbc-numbers, include=FALSE}
+no_go <- dplyr::filter(ratings, zone == "no_go")
+n_no_go      <- dplyr::n_distinct(no_go$uCode)
+n_no_go_epbc <- dplyr::n_distinct(no_go$uCode[no_go$uCode %in% epbc_codes])
+```
 
-[TODO: how much of the map changes under other thresholds or aggregation rules. Report tests that were not significant as well.]
+If only EPBC-listed species were considered, `r pct_range(epbc_compare$kept[!is.na(epbc_compare$kept)])` of the no-go area would remain (Table \@ref(tab:epbc-table)). The rest is no-go only because of other species of concern: `r n_no_go - n_no_go_epbc` of the `r n_no_go` species rated no-go for at least one development type are not EPBC-listed.
+
+```{r epbc-table}
+epbc_compare |>
+  dplyr::transmute(Region = as.character(Region), Development, all_km2 = km2(no_go), epbc_km2 = km2(epbc_no_go),
+                   kept  = dplyr::if_else(is.na(kept), "\u2013", pct(kept)),
+                   blank = paste0(km2(blank), " (", pct(blank_pct), ")")) |>
+  gt::gt(groupname_col = "Region",
+         caption = "No-go area in km\u00b2 from all species of concern and from EPBC-listed species only. Last column: area zoned with all species where no EPBC-listed species is predicted, with its share of the zoned area") |>
+  gt::cols_label(all_km2 = "No-go: all species", epbc_km2 = "No-go: EPBC only", kept = "No-go area kept",
+                 blank = "No EPBC species predicted") |>
+  gt::tab_style(gt::cell_text(weight = "bold"), gt::cells_row_groups()) |>
+  gt::cols_align("left", columns = Development) |>
+  gt::cols_align("right", columns = -Development)
+```
+
+**Limit.** Adding species can only keep a zone or make it stricter, so the all-species map always has at least as much no-go area. The comparison shows how much the EPBC-only map would miss, not whether the thresholds are right. EPBC-listed species without a distribution map are missing from both maps.
+
+## Species behind the zones {#drivers}
+
+```{r species-numbers, include=FALSE}
+## no-go species, with the development types they are no-go for ##
+widespread <- no_go |>
+  dplyr::arrange(Development) |>
+  dplyr::summarise(`No-go for` = if (dplyr::n() == length(settings$scenarios)) "All" else paste(unique(Development), collapse = ", "),
+                   .by = c(region, Region, Group, Species, Common)) |>
+  dplyr::left_join(species_area, by = c("region", "Species")) |>
+  dplyr::left_join(dplyr::summarise(ratings, highest = max(score_vuln, na.rm = TRUE), .by = Species), by = "Species")
+no_area <- unique(widespread$Species[is.na(widespread$share)])
+largest <- widespread |>
+  dplyr::filter(!is.na(share)) |>
+  dplyr::slice_max(share, n = 1, with_ties = FALSE, by = region) |>
+  dplyr::arrange(match(region, names(region_names)))
+
+## highest-scoring mapped species of each group ##
+top_scoring <- ratings |>
+  dplyr::slice_max(score_vuln, n = 1, with_ties = FALSE, by = Group) |>
+  dplyr::arrange(Group)
+
+## 050 takes EPBC status from `pressure`, the tables here from sdm_tables: list species where they differ ##
+epbc_differs <- dplyr::inner_join(dplyr::distinct(ratings, region, uCode, Species), species_area, by = c("region", "Species")) |>
+  dplyr::filter((uCode %in% epbc_codes) != (epbc_rating %in% c("VU", "EN", "CR"))) |>
+  dplyr::pull(Species) |>
+  unique()
+```
+
+Table \@ref(tab:ratings-table) shows how the mapped species were rated. Of all no-go ratings, exposure was the stricter component in `r lead_share(no_go$lead, "exposure")`, pressure in `r lead_share(no_go$lead, "pressure")`, and the two were equal in `r lead_share(no_go$lead, "both")`.
+
+```{r ratings-table}
+ratings |>
+  dplyr::mutate(zone = factor(zone_names[as.character(zone)], levels = zone_names)) |>
+  dplyr::count(Region, Development, Group, zone) |>
+  tidyr::complete(tidyr::nesting(Region, Development, Group), zone, fill = list(n = 0)) |>
+  dplyr::arrange(Region, Development, Group, zone) |>
+  tidyr::pivot_wider(names_from = zone, values_from = n) |>
+  dplyr::mutate(Total = Go + Application + `No-go`, Region = as.character(Region)) |>
+  gt::gt(groupname_col = "Region", caption = "Number of mapped species with each zone rating, by development type and species group") |>
+  gt::tab_style(gt::cell_text(weight = "bold"), gt::cells_row_groups()) |>
+  gt::cols_align("left", columns = Development)
+```
+
+Because each location takes the strictest rating among its species, one widespread no-go species can set the zone of a large area. `r if (nrow(largest) > 0) paste0("The most widespread one is predicted across ", knitr::combine_words(paste0(pct(largest$share), " of the zoned area in ", largest$Region, " (*", largest$Species, "*)")), ". Table \\@ref(tab:widespread-table) lists the ten most widespread in each pilot area, with their vulnerability scores.")`
+
+`r if (length(no_area) > 0) paste0("[To check: no area in sdm_tables for ", length(no_area), " no-go species, left out of this table: ", paste(no_area, collapse = ", "), "]")`
+
+`r if (length(epbc_differs) > 0) paste0("[To check: EPBC status in sdm_tables differs from the status used for the EPBC-only maps for ", paste(epbc_differs, collapse = ", "), "]")`
+
+```{r widespread-table}
+widespread |>
+  dplyr::filter(!is.na(share)) |>
+  dplyr::slice_max(share, n = 10, with_ties = FALSE, by = region) |>
+  dplyr::arrange(Region, dplyr::desc(share)) |>
+  dplyr::transmute(Region = as.character(Region), Species, `Common name` = Common, Group,
+                   `EPBC status` = dplyr::coalesce(epbc_rating, "\u2013"), `No-go for`,
+                   Vulnerability = round(highest), `Share of area` = pct(share)) |>
+  gt::gt(groupname_col = "Region",
+         caption = "The ten most widespread no-go species in each pilot area. Vulnerability: highest score across development types. Share of area: share of the zoned area where the species is predicted; shares overlap, because several species can occur in the same place") |>
+  gt::tab_style(gt::cell_text(weight = "bold"), gt::cells_row_groups()) |>
+  gt::tab_style(gt::cell_text(style = "italic"), gt::cells_body(columns = Species)) |>
+  gt::cols_align("right", columns = c(Vulnerability, `Share of area`))
+```
+
+The vulnerability maps show where the highest-scoring species occur (Figures \@ref(fig:vuln-map-usg) and \@ref(fig:vuln-map-bp)). Each location takes the highest score among its species. Animals and plants are mapped separately, because their scores are not directly comparable. The highest score is `r knitr::combine_words(paste0(round(top_scoring$score_vuln), " for ", tolower(top_scoring$Group), " (*", top_scoring$Species, "*, ", tolower(top_scoring$Development), ")"))`. The scores and ratings of all mapped species are in the appendix ([Species list](#app-species)).
+
+[TODO: one sentence on where vulnerability is highest, and whether this matches the no-go zones.]
+
+```{r vuln-map-usg, fig.cap=paste0("Vulnerability in ", region_names[["usg"]], ", by development type and species group. Blank = no assessed species predicted"), fig.alt=paste("Maps of the highest vulnerability score in", region_names[["usg"]], "for each development type, for animals and plants."), fig.width=7, fig.height=5.2}
+vuln_maps$usg
+```
+
+```{r vuln-map-bp, fig.cap=paste0("Vulnerability in ", region_names[["bp"]], ", by development type and species group. Blank = no assessed species predicted"), fig.alt=paste("Maps of the highest vulnerability score in", region_names[["bp"]], "for each development type, for animals and plants."), fig.width=7, fig.height=5.2}
+vuln_maps$bp
+```
+
+## Sensitivity of the zones {#sensitivity}
+
+```{r sensitivity-data, include=FALSE}
+## no-go share of the merged maps under each choice ##
+choices <- dplyr::tribble(
+  ~ref_set,     ~variant,     ~choice,
+  main_ref_set, main_variant, "main",
+  alt_ref_set,  main_variant, "red75",
+  main_ref_set, "baseline",   "not_imputed"
+)
+sensitivity <- areas |>
+  dplyr::filter(group == "merged", zone == "no_go") |>
+  dplyr::inner_join(choices, by = c("ref_set", "variant")) |>
+  dplyr::select(Region, Development, choice, pct_area) |>
+  tidyr::pivot_wider(names_from = choice, values_from = pct_area) |>
+  dplyr::arrange(Region, Development)
+stopifnot("040 has no maps for the alternative threshold or the baseline variant" =
+            all(choices$choice %in% names(sensitivity)) && !anyNA(sensitivity))
+
+```
+
+Two choices were tested (Table \@ref(tab:sensitivity-table)). Moving the red threshold from 50% to 75% changed the no-go share by up to `r max_change(sensitivity$main, sensitivity$red75)` percentage points. Leaving out the imputed Pressure values changed it by up to `r max_change(sensitivity$main, sensitivity$not_imputed)` percentage points.
+
+```{r sensitivity-table}
+sensitivity |>
+  dplyr::transmute(Region = as.character(Region), Development, `Main result` = pct(main),
+                   `Red threshold at 75%` = pct(red75), `Without imputation` = pct(not_imputed)) |>
+  gt::gt(groupname_col = "Region",
+         caption = "Share of the zoned area in no-go under the main settings and two alternatives. Each alternative changes one setting") |>
+  gt::tab_style(gt::cell_text(weight = "bold"), gt::cells_row_groups()) |>
+  gt::cols_align("left", columns = Development) |>
+  gt::cols_align("right", columns = -Development)
+```
