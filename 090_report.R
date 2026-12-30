@@ -17,7 +17,7 @@ tar_plan(
   tarchetypes::tar_files(
     file_deps,
     c(
-      # report source: index.Rmd, sections and any child Rmds ----
+      # report source: index.Rmd, sections and any child Rmds
       fs::path_rel(envTargets::get_deps()[[1]]),
       # made by 080_report_prep.R
       "report/_bookdown.yaml",
@@ -25,16 +25,20 @@ tar_plan(
       "report/bib_style.csl",
       "common/Styles.docx",
       "common/dew_docx.lua",
-      "common/gt_word.R", # prints gt tables in Word
-      "report/figures/framework_chart.png", # drawn by common/framework_chart.R
-      
-      # results and settings used in rmds ----
+      "common/gt_word.R",   # prints gt tables in Word
+      list.files("R/report", pattern = "\\.R$", recursive = TRUE, full.names = TRUE),   # functions used in the chapters
+      "report/figures/framework_chart.png",   # drawn by common/framework_chart.R
+      # results and settings used in the aims, methodology and results chapters (0010, 0020 to 0023, 0030)
       "settings/scenarios.yaml",
       "data/report_trait_values.csv",   # trait values listed in 0021
       "data/reference_profiles.csv",   # cut-offs quoted in 0023
-      fs::path(tars$mapsdm$store, "objects", "sdm_tables"), # species tables, from 030
+      fs::path(tars$mapsdm$store, "objects", "sdm_tables"),   # species tables, from 030
       fs::path(tars$zone$store, "objects", c("zone_thresholds", "zone_species", "zone_area")),   # from 040
-      fs::path(tars$mapsdm$store, "objects", "vuln_sdm_tbl"), # mapped species, from 030 (used in 0030)
+      fs::path(tars$mapsdm$store, "objects", "vuln_sdm_tbl"),   # mapped species, from 030 (used in 0030)
+      # number of no-go species, from 040 (used in 0030)
+      Sys.glob(fs::path_norm(fs::path(tars$mapsdm$store, "..",
+                                      yaml::read_yaml("settings/scenarios.yaml")$zoning$out_folder,
+                                      "tif", "no_go_count_*.tif"))),
       # EPBC-only zones, from 050 (used in 0030)
       fs::path_norm(fs::path(tars$mapsdm$store, "..",
                              paste0(yaml::read_yaml("settings/scenarios.yaml")$zoning$out_folder, "_epbc"),
@@ -42,6 +46,10 @@ tar_plan(
       fs::path(tars$coin_prep$store, "objects", c("imeta_a", "imeta_p", "coin_a", "coin_p", "rd_animal", "rd_plant")),
       fs::path(tars$Pressure$regcont$store, "objects", "pressure"),   # its time stamp dates the Red List in 0022
       fs::path(tars$envPIA$setup$store, "objects", c("vector", "sa_state")),   # pilot area map
+      # plant trait imputation, from the Trait_impute project (used in 0060)
+      file.path("/mnt/envshare/dev/out/Trait_impute/_targets",
+                c("method_choice/objects/pick_method_exp", "impute_traits/objects/exp_impute",
+                  "impute_exp/objects/impute_combined_cat_exp", "impute_exp/objects/impute_combined_num_exp")),
       targets::tar_read(imeta_path, store = tars$coin_prep$store)   # ExposureTraits.xlsx
       # TODO: add every other RiskMap/Exposure result that the sections read, e.g.
       # , fs::path(tars$<script>$store, "objects", "<target>")

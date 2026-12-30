@@ -31,11 +31,28 @@ tar_plan(
   tar_target(
     pkg_bib,
     {
-      pkgs <- unique(c(renv::dependencies()$Package, "base", "bookdown"))
-      knitr::write_bib(pkgs, file = "common/pkgs.bib")
+      projects <- c(".", 
+                    "../Pressure", 
+                    "../Exposure",
+                    "../RecExtract")# project folders
+
+      pkgs <- purrr::map(projects, \(x) renv::dependencies(x)$Package) |>
+        unlist() |>
+        c("base", "bookdown") |>
+        unique() |>
+        sort()
+      
+      not_installed <- pkgs[!nzchar(purrr::map_chr(pkgs, \(x) system.file(package = x)))]
+      if (length(not_installed) > 0) {
+        warning("Not installed here, so not in pkgs.bib: ", 
+                paste(not_installed, collapse = ", "))
+      }
+      
+      knitr::write_bib(setdiff(pkgs, not_installed), file = "common/pkgs.bib")
       "common/pkgs.bib"
     },
-    format = "file"
+    format = "file",
+    cue = tar_cue(mode = "always")
   ),
   
   ## merge bibs -------

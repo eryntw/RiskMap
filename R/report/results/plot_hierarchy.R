@@ -8,13 +8,13 @@
 plot_hierarchy <- function(codes, meta) {
   tree  <- indicator_tree(codes, meta)
   depth <- max(tree$Level)
-  
+
   # COINr draws only from a coin, and a coin needs data; the chart doesn't show these values
   placeholder <- purrr::map(rlang::set_names(codes), \(x) c(0, 1)) |>
     as.data.frame(check.names = FALSE)
   coin <- cbind(uCode = c("a", "b"), placeholder) |>
     COINr::new_coin(iMeta = as.data.frame(dplyr::select(tree, -real)), quietly = TRUE)
-  
+
   # coloured by component
   chart <- COINr::plot_framework(coin, type = "stack", colour_level = depth - 1,
                                  text_colour = "grey10", text_size = 2.3, transparency = FALSE) +
@@ -24,7 +24,7 @@ plot_hierarchy <- function(codes, meta) {
   chart$layers[[2]]$geom_params$check_overlap <- FALSE  # COINr would hide some names
   # only boxes with room for two lines are wrapped
   chart$data$iName <- dplyr::if_else(tree$Weight[box] > 1, stringr::str_wrap(chart$data$iName, 20), chart$data$iName)
-  
+
   chart +
     # plot_framework() leaves out the top level, so it is added here
     ggplot2::annotate("tile", x = 1, y = 0.5, width = 0.9, height = 1, fill = "grey85", colour = "white") +

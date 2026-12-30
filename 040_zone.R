@@ -14,7 +14,10 @@
 ##                    kept for comparison
 ##   vuln_tifs_*      030 maps for one scenario x region x variant (file targets)
 ##   zone_sdm_*       the species on one zone map set: SDM path and final zone code (1-3)
-##   zone_tifs_*      zone map per group + merged map, per ref_set: each pixel takes the most restrictive final zone (risk matrix) among the species predicted there
+##   zone_tifs_*      zone map per group + merged map, per ref_set: each pixel takes the most
+##                    restrictive final zone (risk matrix) among the species predicted there
+##   no_go_count_*    number of no-go species per pixel, for the final maps only (impute, first
+##                    ref_set); shown next to the zoning maps in the report
 ##   zone_area        area and share of each zone in every map
 ##   zone_csv         thresholds, species zones, areas and the risk matrix used, as csv
 
@@ -85,6 +88,29 @@ zone_maps <- tar_map(
   )
 )
 
+## number of no-go species per pixel, only for the maps shown in the report ------
+# zone_sdm and zone_tifs hold the names of the matching targets of zone_maps, so targets
+# tracks them as dependencies
+count_values <- zone_values |>
+  dplyr::filter(variant == "impute", ref_set == unlist(zoning$ref_sets)[1]) |>
+  dplyr::mutate(
+    set       = paste(scenario, region, variant, ref_set, sep = "_"),
+    zone_sdm  = rlang::syms(paste0("zone_sdm_", set)),
+    zone_tifs = rlang::syms(paste0("zone_tifs_", set))
+  )
+stopifnot("maps: variants has no impute variant" = nrow(count_values) > 0)
+
+count_maps <- tar_map(
+  values = count_values,
+  names  = set,
+  tar_target(
+    no_go_count,
+    count_no_go_species(zone_sdm, zone_tifs, scenario, region, variant, ref_set, zoning$out_dir,
+                        chunk_size = 100, memfrac = 0.5 / n_workers),
+    format = "file"
+  )
+)
+
 ## 020 results (REF_ rows included; they become the thresholds) ------
 results_020 <-
   dplyr::bind_rows(tar_read(results_all_animal, store = store_020),
@@ -108,6 +134,9 @@ tar_plan(
   
   ## zone maps ------
   zone_maps,
+  
+  # number of no-go species per pixel
+  count_maps,
   
   # zone areas for every map
   tar_combine(zone_area, zone_maps[["zone_tifs"]],

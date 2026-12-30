@@ -18,6 +18,9 @@ knitr::include_graphics("figures/framework_chart.png")
 ```
 
 ```{r framework}
+## functions used in this chapter, one per file; each file explains its arguments ##
+targets::tar_source(here::here("R", "report", "methodology"), envir = knitr::knit_global())
+
 # `tars` comes from index.Rmd
 store_prep <- here::here(tars$coin_prep$store)  # 010_coin_prep.R
 
@@ -28,33 +31,15 @@ framework <- readxl::read_excel(targets::tar_read(imeta_path, store = store_prep
   dplyr::filter(item %in% c("Definition", "Scale", "Time"))
 stopifnot("Framework sheet: Definition, Scale or Time row not found" = nrow(framework) == 3)
 
-## what each component is scored from: only branches with an indicator that is in the coins ##
-# (`status` is the iCode of the pressure component)
-scored_from <- function(parent) {
-  purrr::map2(list(targets::tar_read(imeta_a, store = store_prep), targets::tar_read(imeta_p, store = store_prep)),
-              list(targets::tar_read(coin_a, store = store_prep),  targets::tar_read(coin_p, store = store_prep)),
-              \(imeta, coin) {
-                branches <- dplyr::filter(imeta, Parent == parent)
-                in_coin  <- purrr::map_lgl(branches$iCode, \(b) {
-                  # a branch is either an indicator itself or a group of children
-                  any(c(b, imeta$iCode[imeta$Parent %in% b]) %in% names(coin$iData))
-                })
-                branches$iName[in_coin]
-              }) |>
-    unlist() |>
-    unique() |>
-    tolower() |>
-    paste(collapse = "; ") |>
-    stringr::str_to_sentence() |>
-    # names that keep their capitals
-    stringr::str_replace_all(c("\\bsa\\b" = "SA", "\\bSa\\b" = "SA"))
-}
+## coins and their structure, animals then plants ##
+imetas     <- list(targets::tar_read(imeta_a, store = store_prep), targets::tar_read(imeta_p, store = store_prep))
+prep_coins <- list(targets::tar_read(coin_a, store = store_prep),  targets::tar_read(coin_p, store = store_prep))
 
 framework |>
   dplyr::bind_rows(tibble::tibble(
     item     = "Scored from",
     Exposure = "Species traits matched to each stressor",
-    Pressure = scored_from("status")
+    Pressure = scored_from("status", imetas, prep_coins)  # `status` is the iCode of the pressure component
   )) |>
   dplyr::rename(` ` = item) |>
   gt::gt(caption = "The two components of vulnerability")

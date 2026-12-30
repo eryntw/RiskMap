@@ -6,81 +6,270 @@
 
 Tables \@ref(tab:justify-animal) and \@ref(tab:justify-plant) give the reason for linking each trait to its stressor. The trait values are in Tables \@ref(tab:traits-animal) and \@ref(tab:traits-plant).
 
-```{r justify-data, include=FALSE}
-# `traits_xlsx` and `not_scored` come from 0021_exposure_indicator.Rmd
-## Justification column of the Exposure_animal and Exposure_plant sheets, one row per stressor x trait ##
-justify_table <- function(sheet, caption) {
-  readxl::read_excel(traits_xlsx, sheet = sheet) |>
-    # merged cells: only the first row of a trait has its name
-    tidyr::fill(Stressor) |>
-    dplyr::filter(!is.na(Trait), !Stressor %in% not_scored, Trait != "Aspect ratio") |>  # not scored
-    dplyr::mutate(
-      # two traits can share one merged justification
-      Justification = dplyr::coalesce(Justification, paste("As for", tolower(dplyr::lag(Trait)))),
-      # drop notes on the calculation, which start with "*"
-      Justification = stringr::str_squish(stringr::str_remove(Justification, "(?s)\\n\\*.*$"))
-    ) |>
-    dplyr::select(Stressor, Trait, Justification) |>
-    gt::gt(groupname_col = "Stressor", caption = caption) |>
-    gt::tab_style(gt::cell_text(weight = "bold"), gt::cells_row_groups())
-}
+```{r appendices-functions, include=FALSE}
+## functions used in this chapter, one per file; each file explains its arguments ##
+targets::tar_source(here::here("R", "report", "appendices"), envir = knitr::knit_global())
+
+## Justification column of the workbook; can hold citations such as [@Butt2022] ##
+# `traits_xlsx`, `not_scored` and `bib_file` come from 0021_exposure_indicator.Rmd
+justifications <- purrr::map(c(animal = "Exposure_animal", plant = "Exposure_plant"),
+                             \(x) read_justifications(x, traits_xlsx, not_scored))
+csl_file       <- here::here("report", "bib_style.csl")
 ```
 
 ```{r justify-animal}
-justify_table("Exposure_animal", "Why each animal trait is linked to a stressor")
+justify_table(justifications$animal, "Why each animal trait is linked to a stressor", bib_file, csl_file)
 ```
 
 ```{r justify-plant}
-justify_table("Exposure_plant", "Why each plant trait is linked to a stressor")
+justify_table(justifications$plant, "Why each plant trait is linked to a stressor", bib_file, csl_file)
 ```
 
-## Missing plant trait data {#app-missing .appendix}
+```{r table-sources, results="asis"}
+## puts the papers cited only inside tables in the reference list: trait sources (0021) and the justifications above ##
+# find_keys() is in R/report/exposure/write_citations.R, loaded by 0021
+# keep this in one place: a second `nocite` in the report would replace the first
+table_keys <- unique(c(source_keys, find_keys(unlist(purrr::map(justifications, "Justification")))))
+cat("\n---\nnocite: |\n  ", paste0("@", table_keys, collapse = ", "), "\n---\n\n", sep = "")
+```
 
-Table \@ref(tab:missing-plant) shows how often each plant trait had no value in the source data. Gaps were filled by imputation ([General workflow](#exposure-workflow)), except that plants without climate data were left out ([Species-trait matrix](#species-trait)).
+## Plant traits imputation {#plant-impute .appendix}
+
+```{r impute-data, include=FALSE}
+## results of the Trait_impute project ##
+impute_dir <- "/mnt/envshare/dev/out/Trait_impute/_targets"
+picks      <- targets::tar_read(pick_method_exp, store = file.path(impute_dir, "method_choice"))
+n_imputed  <- nrow(targets::tar_read(exp_impute, store = file.path(impute_dir, "impute_traits")))  # one row per species
+
+## test runs used to choose the methods: known values, all methods, several missing rates, no extra species ##
+runs_cat <- targets::tar_read(impute_combined_cat_exp, store = file.path(impute_dir, "impute_exp"))
+runs_num <- targets::tar_read(impute_combined_num_exp, store = file.path(impute_dir, "impute_exp"))
+
+## names of the imputed variables, as in source_var of the Rule_plant sheet ##
+impute_vars <- c(SDM = "seed_dry_mass", LMA = "leaf_mass_per_area", SL = "seedbank_longevity",
+                 ReM = "reproductive_maturity", DS = "dispersal_syndrome", BBL = "bud_bank_location",
+                 SLC = "seedbank_longevity_class", SEC = "seedling_establishment_conditions",
+                 PS = "pollination_syndrome", PPD = "plant_physical_defence_structures")
+impute_methods <- c(taxa_mode = "Taxon mode", taxa_median = "Taxon median", no_phylo = "Random forest",
+                    eigenvector = "Random forest with eigenvectors", two_step = "Two-step random forest")
+
+imputed <- add_accuracy(picks, runs_cat, runs_num) |>
+  dplyr::mutate(variable = unname(impute_vars[stringr::str_remove(trait, "^value_use\\.")]),
+                Method   = unname(impute_methods[method]))
+stopifnot("pick_method_exp has a trait or method without a name in the chunk impute-data" =
+            !anyNA(imputed[c("variable", "Method")]))
+```
+
+Missing values in the plant traits were imputed with the best-performing method for each trait. The imputation covered `r n_imputed` species, not including the extra species that were added for some traits to help infer the missing values. Four methods were compared for each trait:
+
+- **Taxon mode or median:** the most common category or the median value of the genus or, if the whole genus had no data, of the family, and so on.
+- **Random forest:** missForest, which predicts a missing value from the other traits.
+- **Random forest with phylogenetic eigenvectors:** missForest with extra variables that describe where each species sits in the phylogenetic tree.
+- **Two-step random forest:** values are first estimated from the phylogenetic tree, with Rphylopars (numeric traits) or corHMM (categorical traits), and then given to missForest as extra variables.
+
+The methods were compared on known values, which were imputed at different missing rates and checked against the originals. Accuracy was measured with kappa for categorical traits and the normalised root mean square error (NRMSE) for numeric traits. For some traits, other species from the same genera were then added to the dataset to improve the final imputation. Table \@ref(tab:missing-plant) shows how much was missing for each trait, the method chosen and its accuracy.
+
+Only missing values were replaced. Seed mass and leaf mass per area were log-transformed before imputation and back-transformed afterwards. The categories of dispersal syndrome, bud bank location, pollination syndrome and seed bank longevity class were regrouped before imputation.
 
 ```{r missing-plant}
 # `traits_xlsx`, `not_scored` and `trait_rows` come from 0021_exposure_indicator.Rmd
-## share of plants with no value before imputation: source_missrate column of the Rule_plant sheet ##
-plant_missing <- readxl::read_excel(traits_xlsx, sheet = "Rule_plant") |>
-  dplyr::filter(!is.na(source_missrate), !Stressor %in% not_scored) |>
-  dplyr::distinct(iCode = scored_var, missing = as.numeric(source_missrate)) |>
-  dplyr::left_join(dplyr::select(trait_rows$plant, iCode, Trait), by = "iCode") |>
-  dplyr::arrange(dplyr::desc(missing))
+## scored trait that each imputed variable is used for: Rule_plant sheet ##
+trait_vars <- readxl::read_excel(traits_xlsx, sheet = "Rule_plant") |>
+  dplyr::filter(!is.na(source_var), !Stressor %in% not_scored) |>
+  dplyr::distinct(iCode = scored_var, source_var) |>
+  # a trait can come from two variables, each imputed separately
+  tidyr::separate_longer_delim(source_var, ";") |>
+  dplyr::mutate(variable = stringr::str_squish(source_var)) |>
+  dplyr::inner_join(dplyr::select(trait_rows$plant, iCode, Trait), by = "iCode")
+
+## missing rates from pick_method_exp ##
+plant_imputed <- dplyr::inner_join(trait_vars, imputed, by = "variable") |>
+  dplyr::arrange(dplyr::desc(miss_rate), Trait)
 stopifnot(
-  "a trait in Rule_plant is not among the scored plant traits" = !anyNA(plant_missing$Trait),
-  "a trait has more than one missing rate in Rule_plant"       = !anyDuplicated(plant_missing$iCode),
+  "an imputed variable is not used by any scored plant trait" =
+    all(setdiff(imputed$variable, "plant_physical_defence_structures") %in% plant_imputed$variable),  # its stressor is not scored
   "0021 (Limits) names other traits as missing for more than half of the plants" =
-    setequal(plant_missing$iCode[plant_missing$missing > 50], c("lma", "recruit_special", "resprout"))
+    setequal(plant_imputed$iCode[plant_imputed$miss_rate > 0.5], c("lma", "recruit_special", "resprout"))
 )
 
-plant_missing |>
-  dplyr::transmute(Trait, `Missing before imputation (%)` = missing) |>
-  gt::gt(caption = "Share of plant taxa with no value for each trait before imputation") |>
-  gt::fmt_number(columns = 2, decimals = 1)
+plant_imputed |>
+  dplyr::transmute(
+    Trait,
+    Variable        = stringr::str_to_sentence(stringr::str_replace_all(variable, "_", " ")),
+    `Missing (%)`   = round(100 * miss_rate),
+    Method,
+    `Extra species` = dplyr::if_else(expand, "Yes", "No"),
+    Accuracy        = paste(measure, sprintf("%.2f", accuracy))
+  ) |>
+  gt::gt(caption = "How the plant traits with missing values were imputed. Missing: share of species with no value before imputation. Extra species: whether other species from the same genera were added for the final imputation. Accuracy: mean of the test runs, without extra species, at the missing rate closest to that of the trait. Kappa: higher is better, 1 = perfect. NRMSE: lower is better, 0 = perfect") |>
+  gt::cols_align("right", columns = `Missing (%)`)
 ```
 
 ## Species list {#app-species .appendix}
 
-Table \@ref(tab:species-list) gives the zone rating of every mapped species under each development type, using the main settings, and its highest vulnerability score.
+Table \@ref(tab:species-list) gives the scores and zone ratings of every mapped species, using the main settings (imputed scores and the 50% red threshold). The zone comes from the exposure and pressure ratings, not from the vulnerability score ([Zoning](#zone)). The shading shows which of the two drives the zone, that is, which one has the stricter rating. The scores at which each rating starts are in Table \@ref(tab:zone-thresholds).
 
 ```{r species-list}
 # `ratings` and `species_area` come from 0030_results.Rmd
-area_short <- c(usg = "Upper Spencer Gulf", bp = "Braemar")
-area_label <- function(region) if (all(names(region_names) %in% region)) "Both" else area_short[[unique(region)]]
+stopifnot("text says pressure is the same for every development type, but it differs" =
+            all(dplyr::summarise(ratings, same = dplyr::n_distinct(is.na(score_status)) == 1 &&
+                                   (all(is.na(score_status)) || diff(range(score_status)) < 0.01), .by = uCode)$same))
 
 ratings |>
   dplyr::left_join(dplyr::distinct(species_area, region, Species, epbc_rating), by = c("region", "Species")) |>
-  dplyr::mutate(area    = area_label(region),
-                epbc    = dplyr::coalesce(dplyr::first(epbc_rating, na_rm = TRUE), "\u2013"),
-                highest = round(max(score_vuln, na.rm = TRUE)),
+  dplyr::mutate(Area = paste(toupper(intersect(names(region_names), region)), collapse = ", "),  # e.g. "USG, BP"
+                EPBC = dplyr::coalesce(dplyr::first(epbc_rating, na_rm = TRUE), "\u2013"),
+                Vuln. = round(max(score_vuln, na.rm = TRUE)),
                 .by = uCode) |>
-  dplyr::mutate(zone = c(go = "G", application = "A", no_go = "N")[as.character(zone)]) |>  # letters keep the columns narrow
-  dplyr::distinct(Group, Species, Common, area, epbc, highest, Development, zone) |>
-  dplyr::arrange(Development) |>
-  tidyr::pivot_wider(names_from = Development, values_from = zone, values_fill = "\u2013") |>
-  dplyr::arrange(Group, Species) |>
-  dplyr::rename(`Common name` = Common, `Pilot area` = area, `EPBC status` = epbc, Score = highest) |>
-  gt::gt(groupname_col = "Group", caption = "Mapped species, their EPBC Act status, highest vulnerability score across development types, and zone rating for each development type. G = go, A = application, N = no-go") |>
-  gt::tab_style(gt::cell_text(weight = "bold"), gt::cells_row_groups()) |>
-  gt::tab_style(gt::cell_text(style = "italic"), gt::cells_body(columns = Species))
+  dplyr::mutate(
+    Pressure = round(score_status),
+    letter   = c(go = "G", application = "A", no_go = "N")[as.character(zone)],  # letters keep the columns narrow
+    result   = paste(dplyr::coalesce(as.character(round(score_exposure)), "\u2013"), letter)
+  ) |>
+  dplyr::distinct(Group, Species, `Common name` = Common, Area, EPBC, Vuln., Pressure,
+                  # short headings, so that all columns fit across the page
+                  Development = factor(c(wind = "Wind", solar = "Solar", mine = "Mine")[scenario], levels = c("Wind", "Solar", "Mine")),
+                  result, lead) |>
+  species_table(colours = c(exposure = "#fdd9a8", pressure = "#8fbbdc"),  # also differ in greyscale
+                caption = "Scores and zone ratings of the mapped species. USG = Upper Spencer Gulf / Gawler Ranges, BP = Braemar Province. EPBC: EPBC Act status. Vuln.: highest vulnerability score across development types. Pressure: the same for every development type. Wind, Solar and Mine: exposure score and zone (G = go, A = application, N = no-go). Orange = exposure drives the zone, blue = pressure drives the zone, no shading = both have the same rating")
+```
+# Appendices {#appendices}
+
+<!-- Detail a reviewer looks up instead of reading through. -->
+
+## Trait justifications {#app-rules .appendix}
+
+Tables \@ref(tab:justify-animal) and \@ref(tab:justify-plant) give the reason for linking each trait to its stressor. The trait values are in Tables \@ref(tab:traits-animal) and \@ref(tab:traits-plant).
+
+```{r appendices-functions, include=FALSE}
+## functions used in this chapter, one per file; each file explains its arguments ##
+targets::tar_source(here::here("R", "report", "appendices"), envir = knitr::knit_global())
+
+## Justification column of the workbook; can hold citations such as [@Butt2022] ##
+# `traits_xlsx`, `not_scored` and `bib_file` come from 0021_exposure_indicator.Rmd
+justifications <- purrr::map(c(animal = "Exposure_animal", plant = "Exposure_plant"),
+                             \(x) read_justifications(x, traits_xlsx, not_scored))
+csl_file       <- here::here("report", "bib_style.csl")
+```
+
+```{r justify-animal}
+justify_table(justifications$animal, "Why each animal trait is linked to a stressor", bib_file, csl_file)
+```
+
+```{r justify-plant}
+justify_table(justifications$plant, "Why each plant trait is linked to a stressor", bib_file, csl_file)
+```
+
+```{r table-sources, results="asis"}
+## puts the papers cited only inside tables in the reference list: trait sources (0021) and the justifications above ##
+# find_keys() is in R/report/exposure/write_citations.R, loaded by 0021
+# keep this in one place: a second `nocite` in the report would replace the first
+table_keys <- unique(c(source_keys, find_keys(unlist(purrr::map(justifications, "Justification")))))
+cat("\n---\nnocite: |\n  ", paste0("@", table_keys, collapse = ", "), "\n---\n\n", sep = "")
+```
+
+## Plant traits imputation {#plant-impute .appendix}
+
+```{r impute-data, include=FALSE}
+## results of the Trait_impute project ##
+impute_dir <- "/mnt/envshare/dev/out/Trait_impute/_targets"
+picks      <- targets::tar_read(pick_method_exp, store = file.path(impute_dir, "method_choice"))
+n_imputed  <- nrow(targets::tar_read(exp_impute, store = file.path(impute_dir, "impute_traits")))  # one row per species
+
+## test runs used to choose the methods: known values, all methods, several missing rates, no extra species ##
+runs_cat <- targets::tar_read(impute_combined_cat_exp, store = file.path(impute_dir, "impute_exp"))
+runs_num <- targets::tar_read(impute_combined_num_exp, store = file.path(impute_dir, "impute_exp"))
+
+## names of the imputed variables, as in source_var of the Rule_plant sheet ##
+impute_vars <- c(SDM = "seed_dry_mass", LMA = "leaf_mass_per_area", SL = "seedbank_longevity",
+                 ReM = "reproductive_maturity", DS = "dispersal_syndrome", BBL = "bud_bank_location",
+                 SLC = "seedbank_longevity_class", SEC = "seedling_establishment_conditions",
+                 PS = "pollination_syndrome", PPD = "plant_physical_defence_structures")
+impute_methods <- c(taxa_mode = "Taxon mode", taxa_median = "Taxon median", no_phylo = "Random forest",
+                    eigenvector = "Random forest with eigenvectors", two_step = "Two-step random forest")
+
+imputed <- add_accuracy(picks, runs_cat, runs_num) |>
+  dplyr::mutate(variable = unname(impute_vars[stringr::str_remove(trait, "^value_use\\.")]),
+                Method   = unname(impute_methods[method]))
+stopifnot("pick_method_exp has a trait or method without a name in the chunk impute-data" =
+            !anyNA(imputed[c("variable", "Method")]))
+```
+
+Missing values in the plant traits were imputed with the best-performing method for each trait. The imputation covered `r n_imputed` species, not including the extra species that were added for some traits to help infer the missing values. Four methods were compared for each trait:
+
+- **Taxon mode or median:** the most common category or the median value of the genus or, if the whole genus had no data, of the family, and so on.
+- **Random forest:** missForest [@Stekhoven2011], which predicts a missing value from the other traits.
+- **Random forest with phylogenetic eigenvectors:** missForest with extra variables that describe where each species sits in the phylogenetic tree.
+- **Two-step random forest:** values are first estimated from the phylogenetic tree, with Rphylopars for numeric traits [@Goolsby2016] or corHMM for categorical traits [@Boyko2020], and then given to missForest as extra variables.
+
+The methods were compared on known values, which were imputed at different missing rates and checked against the originals. Accuracy was measured with kappa for categorical traits and the normalised root mean square error (NRMSE) for numeric traits:
+
+- **Kappa:** slight (below 0.2), fair (0.2 to 0.4), moderate (0.4 to 0.6), substantial (0.6 to 0.8) or almost perfect (above 0.8) [@Landis1977]. A kappa near 0 means the agreement is no better than chance, and 1 is perfect.
+- **NRMSE:** a value close to 0 means good performance and a value around 1 means bad performance [@Stekhoven2011], no better than using the mean of the trait. Between these, this report uses a rule of thumb: strong (up to 0.3), moderate (0.3 to 0.6) or weak (above 0.6).
+
+For some traits, other species from the same genera were then added to the dataset to improve the final imputation. Table \@ref(tab:missing-plant) shows how much was missing for each trait, the method chosen and its accuracy.
+
+Only missing values were replaced. Seed mass and leaf mass per area were log-transformed before imputation and back-transformed afterwards. The categories of dispersal syndrome, bud bank location, pollination syndrome and seed bank longevity class were regrouped before imputation.
+
+```{r missing-plant}
+# `traits_xlsx`, `not_scored` and `trait_rows` come from 0021_exposure_indicator.Rmd
+## scored trait that each imputed variable is used for: Rule_plant sheet ##
+trait_vars <- readxl::read_excel(traits_xlsx, sheet = "Rule_plant") |>
+  dplyr::filter(!is.na(source_var), !Stressor %in% not_scored) |>
+  dplyr::distinct(iCode = scored_var, source_var) |>
+  # a trait can come from two variables, each imputed separately
+  tidyr::separate_longer_delim(source_var, ";") |>
+  dplyr::mutate(variable = stringr::str_squish(source_var)) |>
+  dplyr::inner_join(dplyr::select(trait_rows$plant, iCode, Trait), by = "iCode")
+
+## missing rates from pick_method_exp ##
+plant_imputed <- dplyr::inner_join(trait_vars, imputed, by = "variable") |>
+  dplyr::arrange(dplyr::desc(miss_rate), Trait)
+stopifnot(
+  "an imputed variable is not used by any scored plant trait" =
+    all(setdiff(imputed$variable, "plant_physical_defence_structures") %in% plant_imputed$variable),  # its stressor is not scored
+  "0021 (Limits) names other traits as missing for more than half of the plants" =
+    setequal(plant_imputed$iCode[plant_imputed$miss_rate > 0.5], c("lma", "recruit_special", "resprout"))
+)
+
+plant_imputed |>
+  dplyr::transmute(
+    Trait,
+    Variable        = stringr::str_to_sentence(stringr::str_replace_all(variable, "_", " ")),
+    `Missing (%)`   = round(100 * miss_rate),
+    Method,
+    `Extra species` = dplyr::if_else(expand, "Yes", "No"),
+    Accuracy        = paste0(measure, " ", sprintf("%.2f", accuracy), " (", rating, ")")
+  ) |>
+  gt::gt(caption = "How the plant traits with missing values were imputed. Missing: share of species with no value before imputation. Extra species: whether other species from the same genera were added for the final imputation. Accuracy: mean of the test runs, without extra species, at the missing rate closest to that of the trait. Kappa: higher is better. NRMSE: lower is better") |>
+  gt::cols_align("right", columns = `Missing (%)`)
+```
+
+## Species list {#app-species .appendix}
+
+Table \@ref(tab:species-list) gives the scores and zone ratings of every mapped species, using the main settings (imputed scores and the 50% red threshold). The zone comes from the exposure and pressure ratings, not from the vulnerability score ([Zoning](#zone)). The shading shows which of the two drives the zone, that is, which one has the stricter rating. The scores at which each rating starts are in Table \@ref(tab:zone-thresholds).
+
+```{r species-list}
+# `ratings` and `species_area` come from 0030_results.Rmd
+stopifnot("text says pressure is the same for every development type, but it differs" =
+            all(dplyr::summarise(ratings, same = dplyr::n_distinct(is.na(score_status)) == 1 &&
+                                   (all(is.na(score_status)) || diff(range(score_status)) < 0.01), .by = uCode)$same))
+
+ratings |>
+  dplyr::left_join(dplyr::distinct(species_area, region, Species, epbc_rating), by = c("region", "Species")) |>
+  dplyr::mutate(Area = paste(toupper(intersect(names(region_names), region)), collapse = ", "),  # e.g. "USG, BP"
+                EPBC = dplyr::coalesce(dplyr::first(epbc_rating, na_rm = TRUE), "\u2013"),
+                Vuln. = round(max(score_vuln, na.rm = TRUE)),
+                .by = uCode) |>
+  dplyr::mutate(
+    Pressure = round(score_status),
+    letter   = c(go = "G", application = "A", no_go = "N")[as.character(zone)],  # letters keep the columns narrow
+    result   = paste(dplyr::coalesce(as.character(round(score_exposure)), "\u2013"), letter)
+  ) |>
+  dplyr::distinct(Group, Species, `Common name` = Common, Area, EPBC, Vuln., Pressure,
+                  # short headings, so that all columns fit across the page
+                  Development = factor(c(wind = "Wind", solar = "Solar", mine = "Mine")[scenario], levels = c("Wind", "Solar", "Mine")),
+                  result, lead) |>
+  species_table(colours = c(exposure = "#fdd9a8", pressure = "#8fbbdc"),  # also differ in greyscale
+                caption = "Scores and zone ratings of the mapped species. USG = Upper Spencer Gulf / Gawler Ranges, BP = Braemar Province. EPBC: EPBC Act status. Vuln.: highest vulnerability score across development types. Pressure: the same for every development type. Wind, Solar and Mine: exposure score and zone (G = go, A = application, N = no-go). Orange = exposure drives the zone, blue = pressure drives the zone, no shading = both have the same rating")
 ```

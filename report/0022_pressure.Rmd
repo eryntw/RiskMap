@@ -9,7 +9,7 @@ Pressure summarises the impact a species has already experienced. Unlike exposur
 The indicators come from three sources (Table \@ref(tab:pressure-indicators)).
 
 ```{r pressure-indicators}
-# `coins` and list_indicators() come from 0021_exposure_indicator.Rmd
+# `coins` comes from 0021_exposure_indicator.Rmd, which also loads list_indicators()
 
 ## source of each branch of `status` in the iMeta sheets; typed by hand ##
 pressure_sources <- c(
