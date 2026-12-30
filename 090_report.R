@@ -35,6 +35,7 @@ tar_plan(
       fs::path(tars$mapsdm$store, "objects", "sdm_tables"),   # species tables, from 030
       fs::path(tars$zone$store, "objects", c("zone_thresholds", "zone_species", "zone_area")),   # from 040
       fs::path(tars$mapsdm$store, "objects", "vuln_sdm_tbl"),   # mapped species, from 030 (used in 0030)
+      fs::path(tars$coin_build$store, "objects", c("results_all_animal", "results_all_plant")),   # all scores, from 020 (species profiles in 0040)
       # number of no-go species, from 040 (used in 0030)
       Sys.glob(fs::path_norm(fs::path(tars$mapsdm$store, "..",
                                       yaml::read_yaml("settings/scenarios.yaml")$zoning$out_folder,

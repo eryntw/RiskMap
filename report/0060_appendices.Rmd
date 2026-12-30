@@ -63,14 +63,14 @@ stopifnot("pick_method_exp has a trait or method without a name in the chunk imp
 Missing values in the plant traits were imputed with the best-performing method for each trait. The imputation covered `r n_imputed` species, not including the extra species that were added for some traits to help infer the missing values. Four methods were compared for each trait:
 
 - **Taxon mode or median:** the most common category or the median value of the genus or, if the whole genus had no data, of the family, and so on.
-- **Random forest:** missForest [@Stekhoven2011], which predicts a missing value from the other traits.
+- **Random forest:** missForest [@Stekhoven2012], which predicts a missing value from the other traits.
 - **Random forest with phylogenetic eigenvectors:** missForest with extra variables that describe where each species sits in the phylogenetic tree.
-- **Two-step random forest:** values are first estimated from the phylogenetic tree, with Rphylopars for numeric traits [@Goolsby2016] or corHMM for categorical traits [@Boyko2020], and then given to missForest as extra variables.
+- **Two-step random forest:** values are first estimated from the phylogenetic tree, with Rphylopars for numeric traits [@Gooldsby2017] or corHMM for categorical traits [@Boyko2021], and then given to missForest as extra variables.
 
 The methods were compared on known values, which were imputed at different missing rates and checked against the originals. Accuracy was measured with kappa for categorical traits and the normalised root mean square error (NRMSE) for numeric traits:
 
 - **Kappa:** slight (below 0.2), fair (0.2 to 0.4), moderate (0.4 to 0.6), substantial (0.6 to 0.8) or almost perfect (above 0.8) [@Landis1977]. A kappa near 0 means the agreement is no better than chance, and 1 is perfect.
-- **NRMSE:** a value close to 0 means good performance and a value around 1 means bad performance [@Stekhoven2011], no better than using the mean of the trait. Between these, this report uses a rule of thumb: strong (up to 0.3), moderate (0.3 to 0.6) or weak (above 0.6).
+- **NRMSE:** a value close to 0 means good performance and a value around 1 means bad performance [@Stekhoven2012], no better than using the mean of the trait. Between these, this report uses a rule of thumb: strong (up to 0.3), moderate (0.3 to 0.6) or weak (above 0.6).
 
 For some traits, other species from the same genera were then added to the dataset to improve the final imputation. Table \@ref(tab:missing-plant) shows how much was missing for each trait, the method chosen and its accuracy.
 

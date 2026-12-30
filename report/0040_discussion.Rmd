@@ -1,17 +1,249 @@
 # Discussion {#discussion}
 
-<!-- One to two pages. Do not repeat results. -->
+<!-- What the framework adds and how to use it. General limits are in the methods chapters and are not repeated here.
+     The SDMs are being rerun, so sentences that depend on what the results show are marked TODO.
+     Numbers in the text come from the targets and update by themselves. Search for "To check" and "TODO". -->
 
-## How to use the zones {#use}
+```{r discussion-functions, include=FALSE}
+## functions used in this chapter, one per file; each file explains its arguments ##
+targets::tar_source(here::here("R", "report", "discussion"), envir = knitr::knit_global())
+```
 
-[TODO: what each zone does and does not mean for a proponent or planner.]
+```{r discussion-data, include=FALSE}
+# from 0010_aims.Rmd: species_concern; from 0023_zone.Rmd: risk_matrix; from 0030_results.Rmd: ratings, no_go, n_no_go,
+# n_no_go_epbc, n_mapped, epbc_compare, no_go_counts, zone_species, main_variant, alt_ref_set, pct(), pct_range(); from 0020 to 0023: main_ref_set, zone_names
 
-## Confidence and limitations {#limitations}
+## share of plants among the taxa of concern ##
+plant_share <- 100 * mean(dplyr::distinct(species_concern, taxa, Group)$Group == "Plants")
 
-<!-- Only limitations that could change a zone. Order by importance. -->
+## no-go species that stay no-go for the same development type at the alternative red threshold ##
+n_firm <- zone_species |>
+  dplyr::filter(variant == main_variant, ref_set == alt_ref_set, zone == "no_go") |>
+  dplyr::semi_join(no_go, by = c("group", "scenario", "uCode")) |>
+  dplyr::pull(uCode) |>
+  dplyr::n_distinct()
 
-| Limitation | Could it change a zone? | How it was handled |
-|:---|:---|:---|
-| [TODO] | [TODO] | [TODO] |
+## no-go ratings by pressure rating: one row per species x development type (pilot area does not change a rating) ##
+no_go_ratings <- dplyr::distinct(no_go, uCode, scenario, zone_status)
+pressure_application <- 100 * mean(no_go_ratings$zone_status %in% "application")
+pressure_no_go       <- 100 * mean(no_go_ratings$zone_status %in% "no_go")
 
-Table: (\#tab:limits) Limitations that could affect the zones
+## species whose zone depends on the development type ##
+n_differ <- sum(dplyr::summarise(ratings, n = dplyr::n_distinct(zone), .by = uCode)$n > 1)
+
+## stop if the risk matrix no longer matches the text of "Exposure and pressure call for different responses" ##
+stopifnot(
+  "0040 explains how lower exposure changes a zone, but the risk matrix differs: revise the text" =
+    risk_matrix["application", "application"] == "application" && risk_matrix["go", "no_go"] == "application" &&
+    risk_matrix["application", "no_go"] == "no_go" && risk_matrix["go", "application"] == "application"
+)
+```
+
+## Nationally listed species alone are not enough {#disc-epbc}
+
+Planning with EPBC-listed species only leaves two gaps.
+
+**Missed risk.** `r n_no_go - n_no_go_epbc` of the `r n_no_go` species rated no-go are not EPBC-listed. Not being listed lowers a species' pressure score, so these species reach no-go through their traits, range, habitat or Red List status. The national list alone would not reveal them.
+
+**Silence that looks like safety.** No EPBC-listed species is predicted in `r pct_range(epbc_compare$blank_pct)` of the zoned area, depending on the map. An EPBC-only map shows nothing there, which is easily read as low risk, although other species of concern are predicted to occur.
+
+A species can be missing from the national list because it is secure, or because nobody has assessed it. Only 6.8% of plants endemic to Australia have been assessed under the EPBC Act, compared with 28.9% of mammals [@Alfonzetti2020]. Plants make up `r pct(plant_share)` of the taxa of concern here, so relying on the national list would build this gap into the plan.
+
+Assessing all species of concern at the regional scale also comes at the right time, before projects are proposed. Project-by-project approval has missed much of the loss in the past: of the 7.7 million hectares of potential habitat of nationally threatened species and communities cleared between 2000 and 2017, less than 7% was referred for assessment [@Ward2019].
+
+There is a practical catch. The EPBC Act protects nationally listed species, so a no-go zone that rests only on other species may need support from state law or planning policy. [To check with the policy team: can a conservation zone in a bioregional plan rest on species that are not EPBC-listed?]
+
+## Exposure and pressure call for different responses {#disc-response}
+
+Conservation status says that a species is in trouble, but not whether a wind farm, a solar farm or a mine would make it worse. Exposure adds this. Pressure is the same for every development type, so any difference in zone between them comes from how the species' traits match the stressors. This is the case for `r n_differ` of the `r n_mapped` mapped species: for them, the choice of development changes the risk.
+
+The two scores also show what could lower the risk. Under the [risk matrix](#risk-matrix), no-go species fall into two situations:
+
+- **Pressure is application, exposure is no-go** (`r pct(pressure_application)` of no-go ratings). Lowering exposure by one level moves the species to application. Better design is worth exploring, starting with the stressor that contributes most to the score.
+- **Pressure is no-go** (`r pct(pressure_no_go)` of no-go ratings). Exposure would have to fall all the way to go before the species left the no-go zone. Avoiding its habitat is the more realistic response.
+
+In neither case can better design move a species to go, because go requires low pressure as well. Lowering pressure takes recovery, such as protecting or restoring habitat, which is usually beyond a single project.
+
+## Modelled distributions are a better base than range polygons {#disc-sdm}
+
+The zones depend on where each species is predicted to occur, so the type of distribution map matters. The simplest option is a minimum convex polygon (MCP) drawn around the records. It is quick, but it treats everything inside the polygon as occupied. Polygons overestimate ranges with irregular shapes, and the bias grows as records are added [@Burgman2003]. Range maps in general tend to show species where they do not occur [@Rondinini2006].
+
+This matters more here than in most uses, because the strictest species sets the zone. A polygon that is too wide does not only misplace one species: it can turn the whole polygon into a no-go zone. Species distribution models (SDMs) separate suitable from unsuitable habitat within the range, so they can show where a development could avoid a species, which a polygon cannot.
+
+Modelling hundreds of species in one workflow means that each model gets less individual attention than in a single-species study, and some will be less reliable than others. SDMs can also miss occupied habitat. We still consider the SDMs the best available evidence for zoning at this scale, for two reasons. They are more informative than polygons, and they can be improved one at a time: when a model is refined, the zones are updated by rerunning the workflow. The species that set the zone over the largest areas (Table \@ref(tab:widespread-table)) should be refined first, because that is where a better model would change the map most.
+
+The SDM report advises against drawing conclusions about the level of risk in an area from its maps alone, and notes that an area with fewer species can be as critical as one with more [@sdm_report]. Our approach is consistent with this. The risk comes from the traits and pressures of each species, the SDMs only show where it applies, and one species is enough to set a zone.
+
+## How to use the zones {#disc-use}
+
+The zones are a first filter for planning, not a replacement for surveys or approvals (Table \@ref(tab:zone-use)). The zone shows that a location needs attention, and the species behind it show why.
+
+```{r zone-use}
+tibble::tribble(
+  ~Zone,         ~`For planners`,                                                   ~`For proponents`,
+  "No-go",       "Candidate for a conservation zone. Check which species set it.",  "Look elsewhere first. If one species sets the zone, a targeted survey can test whether it is present.",
+  "Application", "Set conditions that address the stressors behind the rating.",    "Survey for the species behind the zone, and design the project around their main stressors.",
+  "Go",          "Candidate for a development zone.",                               "Lowest expected risk to the assessed species. Site checks still apply.",
+  "Blank",       "No evidence, not low risk. Priority for new surveys.",            "Do not treat as go. Survey before planning."
+) |>
+  gt::gt(caption = "Suggested use of each zone")
+```
+
+```{r profile-data, include=FALSE}
+## CHANGE THE PROFILED SPECIES HERE: common name = scientific name, both from the same group ##
+profile_names    <- c("Malleefowl" = "Leipoa ocellata", "Peregrine falcon" = "Falco peregrinus")
+profile_group    <- "animal"
+profile_scenario <- "wind"
+
+## examples of mitigation for each stressor; typed by hand, to be checked with species experts ##
+mitigation <- c(
+  vegclear    = "keeping the habitat features it depends on when siting turbines, tracks and pads",
+  habconvert  = "retaining or restoring the vegetation layer it uses",
+  iaspredator = "controlling foxes and cats, and avoiding tracks that open up intact habitat",
+  fragment    = "fewer and narrower roads, with less traffic when the species is active",
+  turbine     = "siting turbines away from nests and flight paths, or stopping them when birds approach",
+  pv          = "keeping panels away from wetlands and making them look less like water",
+  pollution   = "containing runoff and keeping animals away from contaminated water",
+  iasplant    = "weed hygiene and early weed control"
+)
+
+# `coins`, `trait_values` and sentence_case() come from 0021_exposure_indicator.Rmd, `settings` from 0010_aims.Rmd
+profile_scores <- targets::tar_read_raw(paste0("results_all_", profile_group), store = here::here(tars$coin_build$store)) |>
+  dplyr::filter(scenario == profile_scenario, variant == main_variant)
+
+profiles <- purrr::imap(profile_names, \(species, common) {
+  profile_species(species, profile_scores, coins[[profile_group]]$iMeta,
+                  weights = settings$scenarios[[profile_scenario]][[profile_group]]$weights) |>
+    dplyr::mutate(uCode = gsub(" ", "_", species), Species = common)
+}) |>
+  dplyr::bind_rows() |>
+  dplyr::mutate(Species = factor(Species, levels = names(profile_names)),
+                dplyr::across(c(Branch, Trait), sentence_case))
+
+## one row per species: scores, zone, and the stressor and trait that add most to exposure ##
+profile_summary <- profiles |>
+  dplyr::filter(component == "exposure") |>
+  dplyr::filter(branch == branch[which.max(branch_points)], .by = Species) |>
+  # several traits can add the same number of points
+  dplyr::filter(points > max(points) - 0.05, .by = Species) |>
+  dplyr::summarise(Trait = as.character(knitr::combine_words(tolower(Trait), oxford_comma = FALSE)),
+                   .by = c(Species, uCode, branch, Branch, branch_points)) |>
+  dplyr::left_join(dplyr::filter(zone_species, scenario == profile_scenario, group == profile_group,
+                                 variant == main_variant, ref_set == main_ref_set) |>
+                     dplyr::select(uCode, score_exposure, score_status, zone),
+                   by = "uCode") |>
+  dplyr::arrange(Species)
+stopifnot("a profiled species has no zone, or its main stressor has no entry in `mitigation`" =
+            !anyNA(profile_summary$zone) && all(profile_summary$branch %in% names(mitigation)))
+
+# e.g. "For malleefowl (exposure 62, pressure 55, rated no-go), most of ..."
+profile_text <- profile_summary |>
+  dplyr::mutate(text = paste0(
+    "**", Species, "** (exposure ", round(score_exposure), ", pressure ", round(score_status), ", rated ",
+    tolower(zone_names[as.character(zone)]), "): the stressor that adds most to exposure is ", tolower(Branch), " (",
+    round(branch_points), " points), mainly through ", Trait,
+    ". Mitigation could start with, for example, ", mitigation[branch], ".")) |>
+  dplyr::pull(text)
+```
+
+**From a zone to the source of the risk.** A zone or a single score does not say what to do about a risk. Because the framework is built from the bottom up, every score can be traced back to the stressors, indicators and traits that produced it. Planners and proponents can then see where the risk to a species comes from, and choose mitigation for that source instead of applying the same measures everywhere.
+
+Figure \@ref(fig:species-profile) shows this for two species under the `r tolower(scenario_names[[profile_scenario]])` scenario. The points of the stressors add up to the exposure score, and the points of the pressure groups to the pressure score. Table \@ref(tab:profile-traits) goes one level deeper, to the traits behind exposure.
+
+```{r profile-text, results="asis"}
+cat(paste0("- ", profile_text), sep = "\n")
+```
+
+```{r species-profile, fig.cap=paste0("Where the scores of two species come from, under the ", tolower(scenario_names[[profile_scenario]]), " scenario. Bars show the points that each stressor adds to the exposure score, and each group of indicators to the pressure score"), fig.alt=paste0("Bar charts of the points added by each stressor and pressure group, side by side for ", paste(names(profile_names), collapse = " and "), "."), fig.width=7, fig.height=4}
+plot_profile(profiles)
+```
+
+```{r profile-traits}
+profile_table(profiles, coins[[profile_group]], dplyr::filter(trait_values, group == profile_group),
+              "Traits behind the exposure scores of the two species, grouped by stressor. Each cell gives the trait value, with the points it adds to the exposure score in brackets")
+```
+
+[TODO: once the scores are final, one sentence on what the comparison shows, for example that the same development calls for different mitigation for each species.]
+
+A profile shows where to look first. It is not proof of an impact, because some links between traits and stressors rest on a plausible mechanism and not on observed effects ([Trait justifications](#app-rules)). Mitigation chosen this way should be monitored. What is learned can then be used to adjust the trait scores and stressor weights, which closes the loop between planning and evidence.
+
+Two further results help to set priorities within the no-go zone:
+
+- **How many species set the zone.** `r stringr::str_to_sentence(pct_range(no_go_counts$single))` of the no-go area rests on a single species, depending on the map. New evidence on that one species could change the zone. Where many species are rated no-go, correcting one of them would not. The number shows how well supported a zone is, not how valuable the place is. It is also likely to be too high in places, because stacking maps of predicted presence tends to overestimate how many species occur together [@Calabrese2014].
+- **How firm the rating is.** `r n_firm` of the `r n_no_go` no-go species are still no-go when the red threshold moves from 50% to 75%, so their rating depends least on where the line is drawn.
+
+## Tuning the framework {#disc-tuning}
+
+```{r tuning-check, include=FALSE}
+# `settings` comes from 0010_aims.Rmd
+min_data <- unique(unlist(purrr::map(settings$aggregation, "dat_thresh")))  # share of indicators needed for a score
+stopifnot(
+  "0040 says animals and plants need the same share of data, but dat_thresh differs or is missing" = length(min_data) == 1,
+  "0040 says indicators are rescaled between the lowest and highest species, but normalisation: f_n: differs" =
+    identical(settings$normalisation$f_n, "n_minmax")
+)
+```
+
+The framework is meant to be adjusted as evidence and planning needs change. Most settings are kept in one settings file and one table of reference values, so a change can be made once and traced through to the maps. Table \@ref(tab:tuning-table) lists the settings used in this report, what else could be used, and what to watch for. Two alternatives were run through to the final maps ([Sensitivity of the zones](#sensitivity)). Others were tried while the framework was being built, and shaped the settings used here. The rest are open for future sensitivity analyses. The stressor weights are in Table \@ref(tab:stressors), and the thresholds in [Zoning](#zoning).
+
+```{r tuning-table}
+tibble::tribble(
+  ~status, ~Setting, ~`Used here`, ~Alternatives, ~`What to watch for`,
+
+  "Tested, results reported", "Red threshold", "50%, at moderate", "75%, midway to high",
+  "Sets how much risk is accepted. Choose it for that reason, not for the map it gives.",
+  "Tested, results reported", "Gaps in SDM statistics", "Median of the same kingdom and EPBC status", "No imputation",
+  "A typical value can hide a species that is worse off than its peers.",
+
+  "Tried during development", "Averaging", "Arithmetic mean", "Geometric mean",
+  "One low score pulls the whole score down. In early trials, most species were then rated go.",
+  "Tried during development", "Zone rule", "Risk matrix of exposure and pressure", "Thresholds on the vulnerability score",
+  "In an average, low exposure can hide high pressure, and the reverse.",
+  "Tried during development", "Herbivore pressure", "Not scored", "Scored as a stressor",
+  "Its single indicator gave most plants a high score, which raised plant exposure without separating species.",
+  "Tried during development", "IUCN threat counts", "Not scored", "Scored under pressure",
+  "Well-studied species have more threats recorded, so the count partly measures attention.",
+
+  "Not tested yet", "Stressor weights", "Set by judgement", "Equal weights, or leaving out one stressor at a time",
+  "A weight applies to every species, so it needs evidence on the development, not on one species.",
+  "Not tested yet", "Yellow threshold", "25%, between low and moderate", "Other positions, such as one third",
+  "Also affects no-go: a species with one no-go rating becomes no-go once the other rating reaches application.",
+  "Not tested yet", "Trait classes and cut-offs", "Published limits where available, otherwise working assumptions", "Values reviewed by species experts",
+  "With few classes, a small shift in a cut-off can move many species at once.",
+  "Not tested yet", "Risk matrix", "Symmetric", "More weight on exposure or on pressure",
+  "Needs a reason why one component should count more.",
+  "Not tested yet", "Data needed for a score", paste0(100 * min_data, "% of the indicators"), "A stricter or looser limit",
+  "Too loose, and scores rest on very little. Too strict, and poorly known species drop out.",
+  "Not tested yet", "Species included", "All species of concern with enough data", "Adding or removing species",
+  "Indicators are scaled between the lowest and highest species, so one extreme species can shift the scores of all others."
+) |>
+  gt::gt(groupname_col = "status", caption = "Settings used in this report, alternatives, and what to watch for when changing them") |>
+  gt::tab_style(gt::cell_text(weight = "bold"), gt::cells_row_groups())
+```
+
+**Changes need an ecological reason.** A setting can always be found that gives a more convenient map, with more or less no-go area. If it is chosen for that result, the map shows the choice and not the species. The outcome is then unfair: to species whose risk is hidden, or to proponents who are restricted without cause. Three kinds of change need particular care, because they can create patterns that look ecological but are not:
+
+- **Changes that turn missing data into evidence.** If a missing record is scored as "no" or "low", poorly known species look safer or more at risk than they are. Unknown values should stay unknown, or be imputed in a documented way.
+- **Changes that count the same thing twice.** Every indicator in a group, and every stressor with the same weight, has an equal say. Adding a second indicator that measures nearly the same thing gives it extra influence, and a stressor with only one indicator gives that indicator the influence of a whole stressor.
+- **Changes fitted to the expected answer.** Moving thresholds until known threatened species are rated no-go makes the result circular. It could then no longer show what the national list misses.
+
+We suggest four rules for future tuning:
+
+1. State the ecological or planning reason before looking at the new map.
+2. Change one setting at a time, and apply it to all species and to the reference species.
+3. Compare the number of species in each zone as well as the area, because area alone can hide changes ([Sensitivity of the zones](#sensitivity)).
+4. Report the result next to the main settings, including when nothing changes.
+
+Where to place the thresholds is a decision about how much risk is acceptable. It belongs with planners and species experts as much as with analysts.
+
+## What the zones show in the pilot areas {#disc-pilot}
+
+<!-- Write this section once the SDMs are final and the report has been rerun. -->
+
+[TODO: how much of each pilot area is no-go, and whether the zones separate places to avoid from places to develop. If almost everything is no-go, say so plainly and explain why (strictest-species rule, widespread species), then point to the number of no-go species and the 75% threshold as ways to set priorities.]
+
+[TODO: whether exposure or pressure drives most no-go ratings, and what that means for each development type.]
+
+[TODO: which species set the zone over the largest area, and whether this makes ecological sense.]
+
+[TODO: how much the threshold and the imputation change the zones.]
