@@ -1,12 +1,119 @@
+@article{Landis1977,
+   abstract = {This paper presents a general statistical methodology for the analysis of multivariate categorical data arising from observer reliability studies. The procedure essentially involves the construction of functions of the observed proportions which are directed at the extent to which the observers agree among themselves and the construction of test statistics for hypotheses involving these functions. Tests for interobserver bias are presented in terms of first-order marginal homogeneity and measures of interobserver agreement are developed as generalized kappa-type statistics. These procedures are illustrated with a clinical diagnosis example from the epidemiological literature.},
+   author = {J. Richard Landis and Gary G. Koch},
+   doi = {10.2307/2529310},
+   issn = {0006341X},
+   issue = {1},
+   journal = {Biometrics},
+   month = {3},
+   pages = {159},
+   pmid = {843571},
+   publisher = {JSTOR},
+   title = {The Measurement of Observer Agreement for Categorical Data},
+   volume = {33},
+   year = {1977}
+}
+
+@article{Boyko2021,
+   abstract = {Hidden Markov models (HMMs) have emerged as an important tool for understanding the evolution of characters that take on discrete states. Their flexibility and biological sensibility make them appealing for many phylogenetic comparative applications. Previously available packages placed unnecessary limits on the number of observed and hidden states that can be considered when estimating transition rates and inferring ancestral states on a phylogeny. To address these issues, we expanded the capabilities of the R package corHMM to handle n-state and n-character problems and provide users with a streamlined set of functions to create custom HMMs for any biological question of arbitrary complexity. We show that increasing the number of observed states increases the accuracy of ancestral state reconstruction. We also explore the conditions for when an HMM is most effective, finding that an HMM is an appropriate model when the degree of rate heterogeneity is moderate to high. Finally, we demonstrate the importance of these generalizations by reconstructing the phyllotaxy of the ancestral angiosperm flower. Partially contradicting previous results, we find the most likely state to be a whorled perianth, whorled androecium, whorled gynoecium. The difference between our analysis and previous studies was that our modelling explicitly allowed for the correlated evolution of several flower characters.},
+   author = {James D. Boyko and Jeremy M. Beaulieu},
+   doi = {10.1111/2041-210X.13534;PAGE:STRING:ARTICLE/CHAPTER},
+   issn = {2041210X},
+   issue = {3},
+   journal = {Methods in Ecology and Evolution},
+   keywords = {ancestral state reconstruction,discrete character evolution,hidden Markov models,hidden states,stochastic map},
+   month = {3},
+   pages = {468-478},
+   publisher = {British Ecological Society},
+   title = {Generalized hidden Markov models for phylogenetic comparative datasets},
+   volume = {12},
+   url = {/doi/pdf/10.1111/2041-210X.13534 https://onlinelibrary.wiley.com/doi/abs/10.1111/2041-210X.13534 https://besjournals.onlinelibrary.wiley.com/doi/10.1111/2041-210X.13534},
+   year = {2021}
+}
+
+@article{Goolsby2017,
+   abstract = {Over the past several years, phylogenetic comparative studies have increasingly approached trait evolution in a multivariate context, with a number of taxa that continues to rise dramatically. Recent methods for phylogenetic comparative studies have provided ways to incorporate measurement error and to address computational challenges. However, missing data remain a particularly common problem, in which data are unavailable for some but not all traits of interest for a given species (or individual), leaving researchers with the choice between omitting observations or utilizing imputation-based approaches. Here, we introduce an r implementation of PhyloPars, a tool for phylogenetic imputation of missing data and estimation of trait covariance across species (phylogenetic covariance) and within species (phenotypic covariance). Rphylopars provides expanded capabilities over the original PhyloPars interface including a fast linear-time algorithm, thus allowing for extremely large data sets (which were previously computationally infeasible) to be analysed in seconds or minutes rather than hours. In addition to providing fast and computationally efficient implementations, we introduce in Rphylopars methods to estimate macroevolutionary parameters under alternative evolutionary models (e.g. Early-Burst, multivariate Ornstein-Uhlenbeck). By providing fast and computationally efficient methods with flexible options for various phylogenetic comparative approaches, Rphylopars expands the possibilities for researchers to analyse large and complex data with missing observations, within-species variation and deviations from Brownian motion.},
+   author = {Eric W. Goolsby and Jorn Bruggeman and Cécile Ané},
+   doi = {10.1111/2041-210X.12612;REQUESTEDJOURNAL:JOURNAL:2041210X;WEBSITE:WEBSITE:BESJOURNALS;WGROUP:STRING:PUBLICATION},
+   issn = {2041210X},
+   issue = {1},
+   journal = {Methods in Ecology and Evolution},
+   keywords = {fast methods,linear-time algorithm,missing data,multivariate Ornstein-Uhlenbeck,phylogenetic comparative method,phylogenetic generalized least squares,phylogenetic imputation},
+   month = {1},
+   pages = {22-27},
+   publisher = {British Ecological Society},
+   title = {Rphylopars: fast multivariate phylogenetic comparative methods for missing data and within-species variation},
+   volume = {8},
+   url = {/doi/pdf/10.1111/2041-210X.12612 https://onlinelibrary.wiley.com/doi/abs/10.1111/2041-210X.12612 https://besjournals.onlinelibrary.wiley.com/doi/10.1111/2041-210X.12612},
+   year = {2017}
+}
+
+@article{Stekhoven2012,
+   abstract = {Motivation: Modern data acquisition based on high-throughput technology is often facing the problem of missing data. Algorithms commonly used in the analysis of such large-scale data often depend on a complete set. Missing value imputation offers a solution to this problem. However, the majority of available imputation methods are restricted to one type of variable only: continuous or categorical. For mixed-type data, the different types are usually handled separately. Therefore, these methods ignore possible relations between variable types. We propose a non-parametric method which can cope with different types of variables simultaneously.Results: We compare several state of the art methods for the imputation of missing values. We propose and evaluate an iterative imputation method (missForest) based on a random forest. By averaging over many unpruned classification or regression trees, random forest intrinsically constitutes a multiple imputation scheme. Using the built-in out-of-bag error estimates of random forest, we are able to estimate the imputation error without the need of a test set. Evaluation is performed on multiple datasets coming from a diverse selection of biological fields with artificially introduced missing values ranging from 10% to 30%. We show that missForest can successfully handle missing values, particularly in datasets including different types of variables. In our comparative study, missForest outperforms other methods of imputation especially in data settings where complex interactions and non-linear relations are suspected. The out-of-bag imputation error estimates of missForest prove to be adequate in all settings. Additionally, missForest exhibits attractive computational efficiency and can cope with high-dimensional data. © The Author 2011. Published by Oxford University Press. All rights reserved.},
+   author = {Daniel J. Stekhoven and Peter Bühlmann},
+   doi = {10.1093/BIOINFORMATICS/BTR597},
+   issn = {1367-4803},
+   issue = {1},
+   journal = {Bioinformatics},
+   month = {1},
+   pages = {112-118},
+   pmid = {22039212},
+   publisher = {Oxford Academic},
+   title = {MissForest—non-parametric missing value imputation for mixed-type data},
+   volume = {28},
+   url = {https://dx.doi.org/10.1093/bioinformatics/btr597},
+   year = {2012}
+}
+
+@article{Molina-Venegas2024,
+   abstract = {Phylogenies are viewed as potentially powerful resources to predict missing values in trait datasets, but they are often misused. Critically, many of the imputed values that completely or partially rely on phylogenetic information are trusted without convincingly demonstrating that the data meet the requirements for the predictions to be at least minimally valuable. I discuss that phylogenetic signal, which is the mainstay of phylogenetic imputation, is often interpreted as ‘strong’ because the outcome of randomization tests has prevailed over the actual strength of the signal in determining whether it is strong or not. This circumstance has led many researchers to infer conclusions based on ‘strong’ signals that are actually way more labile than a phylogenetic random walk (i.e. Brownian motion). Although trait evolutionary trajectories that nearly fit Brownian motion are typically considered as strongly conserved, the Brownian process is subject to high levels of stochasticity that may render spurious predictions under some circumstances. To my knowledge, very few studies (if any) that rely on phylogenetically imputed information have rigorously evaluated the expected accuracy of individual predictions, despite among-lineage variability in prediction accuracy can be dramatic even for strongly conserved traits. Here, I advocate for a Monte-Carlo approach that is based on trait simulations to assess the prediction accuracy that is expected for each missing value in the traits of interest, which can be continuous or discrete. The framework is presented in a detailed step-by-step R tutorial that was conceived for non-specialized researchers to identify highly likely spurious predictions without the need for advanced technical and statistical skills. Although phylogenetic imputation has important limitations, I suggest that leveraging advances in our understanding of such hindrances and using the technique with caution and restraint will allow trait-based research to progress further while sampling efforts continue replacing imputed data.},
+   author = {Rafael Molina-Venegas},
+   doi = {10.1111/2041-210X.14198;WEBSITE:WEBSITE:BESJOURNALS;WGROUP:STRING:PUBLICATION},
+   issn = {2041210X},
+   issue = {3},
+   journal = {Methods in Ecology and Evolution},
+   keywords = {Brownian motion,branch lengths,phylogenic imputation,phylogenic signal,prediction accuracy,trait simulation},
+   month = {3},
+   pages = {456-463},
+   publisher = {British Ecological Society},
+   title = {How to get the most out of phylogenetic imputation without abusing it},
+   volume = {15},
+   url = {/doi/pdf/10.1111/2041-210X.14198 https://onlinelibrary.wiley.com/doi/abs/10.1111/2041-210X.14198 https://besjournals.onlinelibrary.wiley.com/doi/10.1111/2041-210X.14198},
+   year = {2024}
+}
+
+@book{Cogger2000,
+   author = {Harold G. Cogger},
+   city = {Sydney},
+   edition = {6},
+   publisher = {Reed New Holland},
+   title = {Reptiles \& amphibians of Australia },
+   year = {2000}
+}
+
+@book{Strahan1995,
+   author = {Ronald Strahan},
+   edition = {2},
+   publisher = {Reed Books},
+   title = {The mammals of Australia},
+   year = {1995}
+}
+
 @article{Wright2004,
-   abstract = {Bringing together leaf trait data spanning 2,548 species and 175 sites we describe, for the first time at global scale, a universal spectrum of leaf economics consisting of key chemical, structural and physiological properties. The spectrum runs from quick to slow return on investments of nutrients and dry mass in leaves, and operates largely independently of growth form, plant functional type or biome. Categories along the spectrum would, in general, describe leaf economic variation at the global scale better than plant functional types, because functional types overlap substantially in their leaf traits. Overall, modulation of leaf traits and trait relationships by climate is surprisingly modest, although some striking and significant patterns can be seen. Reliable quantification of the leaf economics spectrum and its interaction with climate will prove valuable for modelling nutrient fluxes and vegetation boundaries under changing land-use and climate. Green leaves are fundamental for the functioning of terrestrial ecosystems. Their pigments are the predominant signal seen from space. Nitrogen uptake and carbon assimilation by plants and the decomposability of leaves drive biogeochemical cycles. Animals, fungi and other heterotrophs in ecosystems are fuelled by photo-synthate, and their habitats are structured by the stems on which leaves are deployed. Plants invest photosynthate and mineral nutrients in the construction of leaves, which in turn return a revenue stream of photosynthate over their lifetimes. The photo-synthate is used to acquire mineral nutrients, to support metabolism and to reinvest in leaves, their supporting stems and other plant parts. There are more than 250,000 vascular plant species, all engaging in the same processes of investment and reinvestment of carbon and mineral nutrients, and all making enough surplus to ensure continuity to future generations. These processes of investment and re-investment are inherently economic in nature 1-3. Understanding how these processes vary between species, plant functional types and the vegetation of different biomes is a major goal for plant ecology and crucial for modelling how nutrient fluxes and vegetation boundaries will shift with land-use and climate change. Data set and parameters We formed a global plant trait network (Glopnet) to quantify leaf economics across the world's plant species. The Glopnet data set spans 2,548 species from 219 families at 175 sites (approximately 1% of the extant vascular plant species). The coverage of traits, species and sites is at least tenfold greater than previous data compilations 4-11 , extends to all vegetated continents, and represents a wide range of vegetation types, from arctic tundra to tropical rainforest, from hot to cold deserts, from boreal forest to grasslands. Site elevation ranges from below sea level (Death Valley, USA) to 4,800 m. Mean annual temperature (MAT) ranges from 216.5 8C to 27.5 8C; mean annual rainfall (MAR) ranges from 133 to 5,300 mm per year. This covers most of the range of MAT-MAR space in which higher plants occur 12 (Fig. 1). The broad coverage of the data set has articles NATURE | VOL 428 | 22 APRIL 2004 | www.nature.com/nature 821},
-   author = {Ian J Wright and Peter B Reich and Mark Westoby and David D Ackerly and Zdravko Baruch and Frans Bongers and Jeannine Cavender-Bares and Terry Chapin and Johannes H C Cornelissen and Matthias Diemer and Jaume Flexas and Eric Garnier and Philip K Groom and Javier Gulias and Kouki Hikosaka and Byron B Lamont and Tali Lee and William Lee and Christopher Lusk and Jeremy J Midgley and Marie-Laure Navas and U ¨ Lo Niinemets and Jacek Oleksyn and Noriyuki Osada and Hendrik Poorter and Pieter Poot and Lynda Prior and Vladimir I Pyankov and Catherine Roumet and Sean C Thomas and Mark G Tjoelker and Erik J Veneklaas and Rafael Villar},
-   doi = {https://doi.org/10.1038/nature02403},
-   issue = {428},
-   journal = {Nature},
+   abstract = {Bringing together leaf trait data spanning 2,548 species and 175 sites we describe, for the first time at global scale, a universal spectrum of leaf economics consisting of key chemical, structural and physiological properties. The spectrum runs from quick to slow return on investments of nutrients and dry mass in leaves, and operates largely independently of growth form, plant functional type or biome. Categories along the spectrum would, in general, describe leaf economic variation at the global scale better than plant functional types, because functional types overlap substantially in their leaf traits. Overall, modulation of leaf traits and trait relationships by climate is surprisingly modest, although some striking and significant patterns can be seen. Reliable quantification of the leaf economics spectrum and its interaction with climate will prove valuable for modelling nutrient fluxes and vegetation boundaries under changing land-use and climate.},
+   author = {Ian J. Wright and Peter B. Reich and Mark Westoby and David D. Ackerly and Zdravko Baruch and Frans Bongers and Jeannine Cavender-Bares and Terry Chapin and Johannes H.C. Cornellssen and Matthias Diemer and Jaume Flexas and Eric Garnier and Philip K. Groom and Javier Gulias and Kouki Hikosaka and Byron B. Lamont and Tall Lee and William Lee and Christopher Lusk and Jeremy J. Midgley and Marie Laure Navas and Ülo Niinemets and Jacek Oleksyn and Horiyuki Osada and Hendrik Poorter and Pleter Pool and Lynda Prior and Vladimir I. Pyankov and Catherine Roumet and Sean C. Thomas and Mark G. Tjoelker and Erik J. Veneklaas and Rafael Villar},
+   doi = {10.1038/nature02403},
+   issn = {1476-4687},
+   issue = {6985},
+   journal = {Nature 2004 428:6985},
+   keywords = {Humanities and Social Sciences,Science,multidisciplinary},
+   month = {4},
    pages = {821-827},
+   pmid = {15103368},
+   publisher = {Nature Publishing Group},
    title = {The worldwide leaf economics spectrum},
-   url = {www.nature.com/nature},
+   volume = {428},
+   url = {https://www.nature.com/articles/nature02403},
    year = {2004}
 }
 
@@ -50931,6 +51038,14 @@ DOI = {10.3390/rs9090967}
   url = {https://wlandau.github.io/crew/},
 }
 
+@Manual{R-doParallel,
+  title = {doParallel: Foreach Parallel Adaptor for the parallel Package},
+  author = {Microsoft Corporation and Steve Weston},
+  year = {2022},
+  note = {R package version 1.0.17},
+  url = {https://github.com/RevolutionAnalytics/doparallel},
+}
+
 @Manual{R-dplyr,
   title = {dplyr: A Grammar of Data Manipulation},
   author = {Hadley Wickham and Romain François and Lionel Henry and Kirill Müller and Davis Vaughan},
@@ -50963,6 +51078,22 @@ DOI = {10.3390/rs9090967}
   url = {https://github.com/dew-landscapes/envTargets},
 }
 
+@Manual{R-exactextractr,
+  title = {exactextractr: Fast Extraction from Raster Datasets using Polygons},
+  author = {Daniel Baston},
+  year = {2025},
+  note = {R package version 0.10.1},
+  url = {https://isciences.gitlab.io/exactextractr/},
+}
+
+@Manual{R-foreach,
+  title = {foreach: Provides Foreach Looping Construct},
+  author = {{Microsoft} and Steve Weston},
+  year = {2022},
+  note = {R package version 1.5.2},
+  url = {https://github.com/RevolutionAnalytics/foreach},
+}
+
 @Manual{R-fs,
   title = {fs: Cross-Platform File System Operations Based on libuv},
   author = {Jim Hester and Hadley Wickham and Gábor Csárdi},
@@ -50979,12 +51110,28 @@ DOI = {10.3390/rs9090967}
   url = {https://github.com/dgrtwo/fuzzyjoin},
 }
 
+@Manual{R-galah,
+  title = {galah: Biodiversity Data from the GBIF Node Network},
+  author = {Martin Westgate and Dax Kellie},
+  year = {2026},
+  note = {R package version 2.3.0},
+  url = {https://galah.ala.org.au/R/},
+}
+
 @Manual{R-geotargets,
   title = {geotargets: targets Extensions for Geographic Spatial Formats},
   author = {Nicholas Tierney and Eric Scott and Andrew Brown},
   year = {2025},
   note = {R package version 0.3.1},
   url = {https://github.com/ropensci/geotargets},
+}
+
+@Manual{R-ggnewscale,
+  title = {ggnewscale: Multiple Fill and Colour Scales in ggplot2},
+  author = {Elio Campitelli},
+  year = {2025},
+  note = {R package version 0.5.2},
+  url = {https://eliocamp.github.io/ggnewscale/},
 }
 
 @Manual{R-ggplot2,
@@ -51003,12 +51150,44 @@ DOI = {10.3390/rs9090967}
   url = {https://glue.tidyverse.org/},
 }
 
+@Manual{R-gt,
+  title = {gt: Easily Create Presentation-Ready Display Tables},
+  author = {Richard Iannone and Joe Cheng and Barret Schloerke and Shannon Haughton and Ellis Hughes and Alexandra Lauer and Romain François and JooYoung Seo and Ken Brevoort and Olivier Roy},
+  year = {2026},
+  note = {R package version 1.3.0},
+  url = {https://gt.rstudio.com},
+}
+
 @Manual{R-here,
   title = {here: A Simpler Way to Find Your Files},
   author = {Kirill Müller},
   year = {2025},
   note = {R package version 1.0.2},
   url = {https://here.r-lib.org/},
+}
+
+@Manual{R-htmltools,
+  title = {htmltools: Tools for HTML},
+  author = {Joe Cheng and Carson Sievert and Barret Schloerke and Winston Chang and Yihui Xie and Jeff Allen},
+  year = {2025},
+  note = {R package version 0.5.9},
+  url = {https://github.com/rstudio/htmltools},
+}
+
+@Manual{R-htmlwidgets,
+  title = {htmlwidgets: HTML Widgets for R},
+  author = {Ramnath Vaidyanathan and Yihui Xie and JJ Allaire and Joe Cheng and Carson Sievert and Kenton Russell},
+  year = {2023},
+  note = {R package version 1.6.4},
+  url = {https://github.com/ramnathv/htmlwidgets},
+}
+
+@Manual{R-iucnredlist,
+  title = {iucnredlist: An R package for the IUCN Red List API},
+  author = {Simon Tarr and Ian Townsend},
+  year = {2024},
+  note = {R package version 0.1},
+  url = {https://github.com/IUCN-UK/iucnredlist},
 }
 
 @Manual{R-janitor,
@@ -51019,6 +51198,14 @@ DOI = {10.3390/rs9090967}
   url = {https://github.com/sfirke/janitor},
 }
 
+@Manual{R-jsonlite,
+  title = {jsonlite: A Simple and Robust JSON Parser and Generator for R},
+  author = {Jeroen Ooms},
+  year = {2025},
+  note = {R package version 2.0.0},
+  url = {https://jeroen.r-universe.dev/jsonlite},
+}
+
 @Manual{R-knitr,
   title = {knitr: A General-Purpose Package for Dynamic Report Generation in R},
   author = {Yihui Xie},
@@ -51027,12 +51214,37 @@ DOI = {10.3390/rs9090967}
   url = {https://yihui.org/knitr/},
 }
 
+@Manual{R-leaflet,
+  title = {leaflet: Create Interactive Web Maps with the JavaScript Leaflet
+Library},
+  author = {Joe Cheng and Barret Schloerke and Bhaskar Karambelkar and Yihui Xie and Garrick Aden-Buie},
+  year = {2025},
+  note = {R package version 2.2.3},
+  url = {https://rstudio.github.io/leaflet/},
+}
+
+@Manual{R-maptiles,
+  title = {maptiles: Download and Display Map Tiles},
+  author = {Timothée Giraud},
+  year = {2026},
+  note = {R package version 0.13.0},
+  url = {https://github.com/riatelab/maptiles/},
+}
+
 @Manual{R-patchwork,
   title = {patchwork: The Composer of Plots},
   author = {Thomas Lin Pedersen},
   year = {2025},
   note = {R package version 1.3.2},
   url = {https://patchwork.data-imaginist.com},
+}
+
+@Manual{R-potions,
+  title = {potions: Easy Options Management},
+  author = {Martin Westgate},
+  year = {2023},
+  note = {R package version 0.2.0},
+  url = {https://potions.ala.org.au},
 }
 
 @Manual{R-purrr,
@@ -51067,6 +51279,14 @@ DOI = {10.3390/rs9090967}
   url = {https://rstudio.github.io/renv/},
 }
 
+@Manual{R-reshape2,
+  title = {reshape2: Flexibly Reshape Data: A Reboot of the Reshape Package},
+  author = {Hadley Wickham},
+  year = {2025},
+  note = {R package version 1.4.5},
+  url = {https://github.com/hadley/reshape},
+}
+
 @Manual{R-rlang,
   title = {rlang: Functions for Base Types and Core R and Tidyverse Features},
   author = {Lionel Henry and Hadley Wickham},
@@ -51083,12 +51303,36 @@ DOI = {10.3390/rs9090967}
   url = {https://github.com/rstudio/rmarkdown},
 }
 
+@Manual{R-rvest,
+  title = {rvest: Easily Harvest (Scrape) Web Pages},
+  author = {Hadley Wickham},
+  year = {2025},
+  note = {R package version 1.0.5},
+  url = {https://rvest.tidyverse.org/},
+}
+
 @Manual{R-scales,
   title = {scales: Scale Functions for Visualization},
   author = {Hadley Wickham and Thomas Lin Pedersen and Dana Seidel},
   year = {2025},
   note = {R package version 1.4.0},
   url = {https://scales.r-lib.org},
+}
+
+@Manual{R-sf,
+  title = {sf: Simple Features for R},
+  author = {Edzer Pebesma},
+  year = {2026},
+  note = {R package version 1.1-0},
+  url = {https://r-spatial.github.io/sf/},
+}
+
+@Manual{R-stringi,
+  title = {stringi: Fast and Portable Character String Processing Facilities},
+  author = {Marek Gagolewski},
+  year = {2025},
+  note = {R package version 1.8.7},
+  url = {https://stringi.gagolewski.com/},
 }
 
 @Manual{R-stringr,
@@ -51113,6 +51357,14 @@ DOI = {10.3390/rs9090967}
   year = {2026},
   note = {R package version 1.11.4.9001},
   url = {https://docs.ropensci.org/targets/},
+}
+
+@Manual{R-taxize,
+  title = {taxize: Taxonomic Information from Around the Web},
+  author = {Scott Chamberlain and Eduard Szoecs and Zachary Foster and Zebulun Arendsee},
+  year = {2026},
+  note = {R package version 0.10.1},
+  url = {https://docs.ropensci.org/taxize/},
 }
 
 @Manual{R-terra,
@@ -51161,12 +51413,36 @@ DOI = {10.3390/rs9090967}
   issn = {2475-9066},
 }
 
+@Manual{R-traitdata,
+  title = {traitdata: Easy access to various ecological trait data},
+  author = {{RS-eco}},
+  year = {2022},
+  note = {R package version 0.0.1},
+  url = {https://github.com/RS-eco/traitdata},
+}
+
 @Manual{R-usethis,
   title = {usethis: Automate Package and Project Setup},
   author = {Hadley Wickham and Jennifer Bryan and Malcolm Barrett and Andy Teucher},
   year = {2025},
   note = {R package version 3.2.1},
   url = {https://usethis.r-lib.org},
+}
+
+@Manual{R-viridisLite,
+  title = {viridisLite: Colorblind-Friendly Color Maps (Lite Version)},
+  author = {Simon Garnier},
+  year = {2026},
+  note = {R package version 0.4.3},
+  url = {https://sjmgarnier.github.io/viridisLite/},
+}
+
+@Manual{R-xfun,
+  title = {xfun: Supporting Functions for Packages Maintained by Yihui Xie},
+  author = {Yihui Xie},
+  year = {2026},
+  note = {R package version 0.57},
+  url = {https://github.com/yihui/xfun},
 }
 
 @Manual{R-yaml,
@@ -51219,6 +51495,14 @@ DOI = {10.3390/rs9090967}
   url = {https://ggplot2.tidyverse.org},
 }
 
+@Article{jsonlite2014,
+  title = {The jsonlite Package: A Practical and Consistent Mapping Between JSON Data and R Objects},
+  author = {Jeroen Ooms},
+  journal = {arXiv:1403.2805 [stat.CO]},
+  year = {2014},
+  url = {https://arxiv.org/abs/1403.2805},
+}
+
 @Book{knitr2015,
   title = {Dynamic Documents with {R} and knitr},
   author = {Yihui Xie},
@@ -51238,6 +51522,17 @@ DOI = {10.3390/rs9090967}
   publisher = {Chapman and Hall/CRC},
   year = {2014},
   note = {ISBN 978-1466561595},
+}
+
+@Article{reshape22007,
+  title = {Reshaping Data with the {reshape} Package},
+  author = {Hadley Wickham},
+  journal = {Journal of Statistical Software},
+  year = {2007},
+  volume = {21},
+  number = {12},
+  pages = {1--20},
+  url = {https://www.jstatsoft.org/v21/i12/},
 }
 
 @Book{rmarkdown2018,
@@ -51260,6 +51555,38 @@ DOI = {10.3390/rs9090967}
   url = {https://yihui.org/rmarkdown-cookbook},
 }
 
+@Book{sf2023,
+  author = {Edzer Pebesma and Roger Bivand},
+  title = {{Spatial Data Science: With applications in R}},
+  year = {2023},
+  publisher = {{Chapman and Hall/CRC}},
+  url = {https://r-spatial.org/book/},
+  doi = {10.1201/9780429459016},
+}
+
+@Article{sf2018,
+  author = {Edzer Pebesma},
+  title = {{Simple Features for R: Standardized Support for Spatial Vector Data}},
+  year = {2018},
+  journal = {{The R Journal}},
+  doi = {10.32614/RJ-2018-009},
+  url = {https://doi.org/10.32614/RJ-2018-009},
+  pages = {439--446},
+  volume = {10},
+  number = {1},
+}
+
+@Article{stringi2022,
+  title = {{stringi}: {F}ast and portable character string processing in {R}},
+  author = {Marek Gagolewski},
+  journal = {Journal of Statistical Software},
+  year = {2022},
+  volume = {103},
+  number = {2},
+  pages = {1--59},
+  doi = {10.18637/jss.v103.i02},
+}
+
 @Manual{tarchetypes2021,
   title = {tarchetypes: Archetypes for Targets},
   author = {William Michael Landau},
@@ -51276,5 +51603,22 @@ DOI = {10.3390/rs9090967}
   number = {57},
   pages = {2959},
   url = {https://doi.org/10.21105/joss.02959},
+}
+
+@Article{taxize2013,
+  title = {taxize - taxonomic search and retrieval in R},
+  journal = {F1000Research},
+  author = {{Scott Chamberlain} and {Eduard Szocs}},
+  year = {2013},
+  url = {https://f1000research.com/articles/2-191/v2},
+}
+
+@Manual{viridisLite2026,
+  title = {{viridis(Lite)} - Colorblind-Friendly Color Maps for R},
+  author = {{Garnier} and {Simon} and {Ross} and {Noam} and {Rudis} and {Robert} and {Camargo} and Antônio Pedro and {Sciaini} and {Marco} and {Scherer} and {Cédric}},
+  year = {2026},
+  note = {viridisLite package version 0.4.3},
+  url = {https://sjmgarnier.github.io/viridis/},
+  doi = {10.5281/zenodo.4678326},
 }
 
