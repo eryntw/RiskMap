@@ -68,6 +68,19 @@ stopifnot(
 )
 n_mapped <- dplyr::n_distinct(ratings$uCode)
 
+## type of distribution map per species x region: `use` comes from sdm_tables, through 030 (assoc and epbc are MCPs) ##
+map_type <- mapped |>
+  dplyr::filter(variant == main_variant) |>
+  dplyr::distinct(region, uCode, Species = stringr::str_squish(search_term), use) |>
+  dplyr::mutate(Map = unname(c(sdm = "SDM", assoc = "MCP", epbc = "MCP")[as.character(use)]))
+stopifnot(
+  "`use` has a value other than sdm, assoc and epbc: add it to map_type in 0030" = !anyNA(map_type$Map),
+  "a species has both an SDM and an MCP in one pilot area" =
+    all(dplyr::summarise(map_type, n = dplyr::n_distinct(Map), .by = c(region, uCode))$n == 1)
+)
+map_type <- dplyr::distinct(map_type, region, uCode, Species, Map)
+n_mcp    <- dplyr::n_distinct(map_type$uCode[map_type$Map == "MCP"])
+
 ## area on which each species is predicted: final_area of sdm_tables, in hectares ##
 species_area <- sdm_tables |>
   purrr::map(\(x) dplyr::transmute(x, Species = stringr::str_squish(taxa), epbc_rating, area_km2 = final_area / 100)) |>
@@ -171,7 +184,7 @@ hierarchy_meta <- list(animal = dplyr::bind_rows(coins$animal$iMeta, features),
   })
 ```
 
-`r n_mapped` species of concern have both a vulnerability score and a distribution map, and were used to zone the pilot areas. Unless stated otherwise, results use the **main settings**: the imputed scores and the 50% red threshold. Percentages are shares of the zoned area, that is, where at least one of these species is predicted to occur.
+`r n_mapped` species of concern have both a vulnerability score and a distribution map, and were used to zone the pilot areas. `r if (n_mcp > 0) paste0(n_mcp, " of them (", pct(100 * n_mcp / n_mapped), ") had no SDM in at least one pilot area and were mapped there with a minimum convex polygon (MCP) instead ([Combining scores](#combine)).")` Unless stated otherwise, results use the **main settings**: the imputed scores and the 50% red threshold. Percentages are shares of the zoned area, that is, where at least one of these species is predicted to occur.
 
 ## Overview of the indicators {#hierarchy}
 
@@ -258,6 +271,7 @@ widespread <- no_go |>
   dplyr::summarise(`No-go for` = if (dplyr::n() == length(settings$scenarios)) "All" else paste(unique(Development), collapse = ", "),
                    .by = c(region, Region, Group, Species, Common)) |>
   dplyr::left_join(species_area, by = c("region", "Species")) |>
+  dplyr::left_join(dplyr::distinct(map_type, region, Species, Map), by = c("region", "Species"), relationship = "many-to-one") |>
   dplyr::left_join(dplyr::summarise(ratings, highest = max(score_vuln, na.rm = TRUE), .by = Species), by = "Species")
 no_area <- unique(widespread$Species[is.na(widespread$share)])
 largest <- widespread |>
@@ -304,10 +318,10 @@ widespread |>
   dplyr::slice_max(share, n = 10, with_ties = FALSE, by = region) |>
   dplyr::arrange(Region, dplyr::desc(share)) |>
   dplyr::transmute(Region = as.character(Region), Species, `Common name` = Common, Group,
-                   `EPBC status` = dplyr::coalesce(epbc_rating, "\u2013"), `No-go for`,
+                   `EPBC status` = dplyr::coalesce(epbc_rating, "\u2013"), `No-go for`, Map,
                    Vulnerability = round(highest), `Share of area` = pct(share)) |>
   gt::gt(groupname_col = "Region",
-         caption = "The ten most widespread no-go species in each pilot area. Vulnerability: highest score across development types. Share of area: share of the zoned area where the species is predicted; shares overlap, because several species can occur in the same place") |>
+         caption = "The ten most widespread no-go species in each pilot area. Map: SDM = species distribution model, MCP = minimum convex polygon, used where no SDM was available. Vulnerability: highest score across development types. Share of area: share of the zoned area where the species is predicted; shares overlap, because several species can occur in the same place") |>
   gt::tab_style(gt::cell_text(weight = "bold"), gt::cells_row_groups()) |>
   gt::tab_style(gt::cell_text(style = "italic"), gt::cells_body(columns = Species)) |>
   gt::cols_align("right", columns = c(Vulnerability, `Share of area`))

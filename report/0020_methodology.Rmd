@@ -91,6 +91,8 @@ Within each component, indicator scores were combined with a `weighted arithmeti
 
 The vulnerability score is the arithmetic mean of exposure and pressure, from `r round(unlist(settings$normalisation$range)[1])` to `r round(unlist(settings$normalisation$range)[2])`. On the vulnerability map, each location takes the highest score among the species predicted to occur there.
 
+Where a species is predicted to occur comes from its species distribution model (SDM) [@sdm_report]. Where no SDM was available, a minimum convex polygon (MCP), the smallest convex polygon around the species' records, was used instead, and the species was treated as present everywhere inside it. The vulnerability and zoning maps use the same distributions.
+
 **Why.** The mean ranks species on a continuous scale and is easy to interpret. It is fully compensatory: every indicator contributes in proportion to its weight, so one low score does not pull the composite down sharply, as it would with a geometric mean. Missing values are not counted as zero.
 
 **Limit.** A low score can also cancel out a high one, so one severe stressor can be hidden behind several mild ones. Giving exposure and pressure equal influence is also a judgement.

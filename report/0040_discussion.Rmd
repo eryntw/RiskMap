@@ -11,10 +11,13 @@ targets::tar_source(here::here("R", "report", "discussion"), envir = knitr::knit
 
 ```{r discussion-data, include=FALSE}
 # from 0010_aims.Rmd: species_concern; from 0023_zone.Rmd: risk_matrix; from 0030_results.Rmd: ratings, no_go, n_no_go,
-# n_no_go_epbc, n_mapped, epbc_compare, no_go_counts, zone_species, main_variant, alt_ref_set, pct(), pct_range(); from 0020 to 0023: main_ref_set, zone_names
+# n_no_go_epbc, n_mapped, epbc_codes, epbc_compare, no_go_counts, zone_species, main_variant, alt_ref_set, pct(), pct_range(); from 0020 to 0023: main_ref_set, zone_names
 
 ## share of plants among the taxa of concern ##
 plant_share <- 100 * mean(dplyr::distinct(species_concern, taxa, Group)$Group == "Plants")
+
+## mapped species that are EPBC-listed (`epbc_codes` from 0030) ##
+n_mapped_epbc <- dplyr::n_distinct(ratings$uCode[ratings$uCode %in% epbc_codes])
 
 ## no-go species that stay no-go for the same development type at the alternative red threshold ##
 n_firm <- zone_species |>
@@ -41,17 +44,21 @@ stopifnot(
 
 ## Nationally listed species alone are not enough {#disc-epbc}
 
-Planning with EPBC-listed species only leaves two gaps.
+Planning with only EPBC-listed species leaves two gaps.
 
-**Missed risk.** `r n_no_go - n_no_go_epbc` of the `r n_no_go` species rated no-go are not EPBC-listed. Not being listed lowers a species' pressure score, so these species reach no-go through their traits, range, habitat or Red List status. The national list alone would not reveal them.
+1. **Missed risk**
 
-**Silence that looks like safety.** No EPBC-listed species is predicted in `r pct_range(epbc_compare$blank_pct)` of the zoned area, depending on the map. An EPBC-only map shows nothing there, which is easily read as low risk, although other species of concern are predicted to occur.
+    `r n_no_go - n_no_go_epbc` of the `r n_no_go` species rated no-go are not EPBC-listed. They would be ignored if EPBC listing were the only consideration. Many of them may never have been assessed for listing under the EPBC Act. If they are left out of planning, they could become threatened as a result of the development.
 
-A species can be missing from the national list because it is secure, or because nobody has assessed it. Only 6.8% of plants endemic to Australia have been assessed under the EPBC Act, compared with 28.9% of mammals [@Alfonzetti2020]. Plants make up `r pct(plant_share)` of the taxa of concern here, so relying on the national list would build this gap into the plan.
+2. **Limited spatial coverage**
 
-Assessing all species of concern at the regional scale also comes at the right time, before projects are proposed. Project-by-project approval has missed much of the loss in the past: of the 7.7 million hectares of potential habitat of nationally threatened species and communities cleared between 2000 and 2017, less than 7% was referred for assessment [@Ward2019].
+    Only `r n_mapped_epbc` of the `r n_mapped` mapped species are EPBC-listed, and none of them is predicted in `r pct_range(epbc_compare$blank_pct)` of the zoned area, depending on the map. The distributions of a few species cannot support decisions across a whole region. An EPBC-only map leaves these places blank, which is easily read as low risk, although other species of concern are predicted to occur there.
 
-There is a practical catch. The EPBC Act protects nationally listed species, so a no-go zone that rests only on other species may need support from state law or planning policy. [To check with the policy team: can a conservation zone in a bioregional plan rest on species that are not EPBC-listed?]
+A species can be missing from the national list because it is secure, or because it has not been assessed. Only 6.8% of plants endemic to Australia have been assessed under the EPBC Act, compared with 28.9% of mammals [@Alfonzetti2020]. Plants make up `r pct(plant_share)` of the taxa of concern here, so relying on the national list would build this gap into the plan.
+
+A regional assessment of all species of concern needs to be in place before projects are proposed. Project-by-project approval has missed much of the loss in the past: of the 7.7 million hectares of potential habitat of nationally threatened species and communities cleared between 2000 and 2017, less than 7% was referred for assessment [@Ward2019].
+
+Including all species of concern, and not only EPBC-listed species, lets developers reduce impacts early, before decisions are made that are costly or impractical to change. It also lowers the risk that unassessed species decline unnoticed towards extinction, and with it the effort and investment needed later to recover and conserve them.
 
 ## Exposure and pressure call for different responses {#disc-response}
 
@@ -59,18 +66,18 @@ Conservation status says that a species is in trouble, but not whether a wind fa
 
 The two scores also show what could lower the risk. Under the [risk matrix](#risk-matrix), no-go species fall into two situations:
 
-- **Pressure is application, exposure is no-go** (`r pct(pressure_application)` of no-go ratings). Lowering exposure by one level moves the species to application. Better design is worth exploring, starting with the stressor that contributes most to the score.
+- **Pressure is application, exposure is no-go** (`r pct(pressure_application)` of no-go ratings). Lowering exposure by one level moves the species to application. Developers are advised to explore better designs, starting with the stressor that contributes most to the score.
 - **Pressure is no-go** (`r pct(pressure_no_go)` of no-go ratings). Exposure would have to fall all the way to go before the species left the no-go zone. Avoiding its habitat is the more realistic response.
 
 In neither case can better design move a species to go, because go requires low pressure as well. Lowering pressure takes recovery, such as protecting or restoring habitat, which is usually beyond a single project.
 
-## Modelled distributions are a better base than range polygons {#disc-sdm}
+## The zones depend on the distribution maps {#disc-sdm}
 
-The zones depend on where each species is predicted to occur, so the type of distribution map matters. The simplest option is a minimum convex polygon (MCP) drawn around the records. It is quick, but it treats everything inside the polygon as occupied. Polygons overestimate ranges with irregular shapes, and the bias grows as records are added [@Burgman2003]. Range maps in general tend to show species where they do not occur [@Rondinini2006].
+We used species distribution models (SDMs) where possible, and a minimum convex polygon (MCP) around the records only where no SDM was available. An MCP treats everything inside the polygon as occupied and can overestimate the range [@Burgman2003], so one wide-ranging no-go species can turn its whole polygon into a no-go zone. SDMs separate suitable from unsuitable habitat, so they can show where a development could avoid a species.
 
-This matters more here than in most uses, because the strictest species sets the zone. A polygon that is too wide does not only misplace one species: it can turn the whole polygon into a no-go zone. Species distribution models (SDMs) separate suitable from unsuitable habitat within the range, so they can show where a development could avoid a species, which a polygon cannot.
+SDMs have limits too, and the errors can go both ways. A model that predicts too widely makes the zones stricter than they need to be. A model that is overfitted, that is, too confined to the sighting records, underestimates the suitable habitat. Records also tend to come from places that are easy to survey, so a model can reflect survey effort rather than the true distribution [@Syfert2013]. For planning, underestimation is the more serious error: suitable habitat that the model misses can be zoned as go, or left blank, and the species is then overlooked. This is why go and blank areas still need site checks.
 
-Modelling hundreds of species in one workflow means that each model gets less individual attention than in a single-species study, and some will be less reliable than others. SDMs can also miss occupied habitat. We still consider the SDMs the best available evidence for zoning at this scale, for two reasons. They are more informative than polygons, and they can be improved one at a time: when a model is refined, the zones are updated by rerunning the workflow. The species that set the zone over the largest areas (Table \@ref(tab:widespread-table)) should be refined first, because that is where a better model would change the map most.
+Modelling hundreds of species in one workflow also means that each model gets less individual attention than in a single-species study. The SDMs remain the best available evidence for zoning at this scale, and they can be improved one at a time: when a model is refined, the zones are updated by rerunning the workflow. Two groups should come first: the species that set the zone over the largest areas (Table \@ref(tab:widespread-table)), and the species whose predicted habitat hardly extends beyond their records.
 
 The SDM report advises against drawing conclusions about the level of risk in an area from its maps alone, and notes that an area with fewer species can be as critical as one with more [@sdm_report]. Our approach is consistent with this. The risk comes from the traits and pressures of each species, the SDMs only show where it applies, and one species is enough to set a zone.
 
@@ -169,7 +176,7 @@ A profile shows where to look first. It is not proof of an impact, because some 
 
 Two further results help to set priorities within the no-go zone:
 
-- **How many species set the zone.** `r stringr::str_to_sentence(pct_range(no_go_counts$single))` of the no-go area rests on a single species, depending on the map. New evidence on that one species could change the zone. Where many species are rated no-go, correcting one of them would not. The number shows how well supported a zone is, not how valuable the place is. It is also likely to be too high in places, because stacking maps of predicted presence tends to overestimate how many species occur together [@Calabrese2014].
+- **How many species set the zone.** `r stringr::str_to_sentence(pct_range(no_go_counts$single))` of the no-go area rests on a single species, depending on the map. New evidence on that one species could change the zone. Where many species are rated no-go, correcting one of them would not. The number shows how well supported a zone is, not how valuable the place is.
 - **How firm the rating is.** `r n_firm` of the `r n_no_go` no-go species are still no-go when the red threshold moves from 50% to 75%, so their rating depends least on where the line is drawn.
 
 ## Tuning the framework {#disc-tuning}
@@ -182,6 +189,29 @@ stopifnot(
   "0040 says indicators are rescaled between the lowest and highest species, but normalisation: f_n: differs" =
     identical(settings$normalisation$f_n, "n_minmax")
 )
+```
+
+```{r indicator-share, include=FALSE}
+# `coins` comes from 0021_exposure_indicator.Rmd; the table is in 0060_appendices.Rmd (#app-share)
+shares <- purrr::imap(settings$scenarios, \(by_group, scn) {
+  purrr::imap(by_group, \(s, grp) dplyr::mutate(indicator_share(coins[[grp]], s), group = grp)) |>
+    dplyr::bind_rows() |>
+    dplyr::mutate(scenario = scn)
+}) |>
+  dplyr::bind_rows() |>
+  dplyr::mutate(Indicator = sentence_case(stringr::str_replace(Indicator, "breath$", "breadth")))  # typo in the workbook
+
+exposure_shares <- dplyr::filter(shares, component == "exposure")
+## indicators that count under more than one stressor in at least one scenario ##
+reused   <- dplyr::filter(exposure_shares, n_uses > 1)
+n_reused <- nrow(dplyr::distinct(reused, group, iCode))
+stopifnot("0040 says some traits are used under more than one stressor, but none is: revise the text" = n_reused > 0)
+
+# e.g. "25% (nest type, animals, wind farm)"
+top_share <- function(x) {
+  x <- dplyr::slice_max(x, share, n = 1, with_ties = FALSE)
+  paste0(round(x$share), "% (", tolower(x$Indicator), ", ", x$group, "s, ", tolower(scenario_names[[x$scenario]]), ")")
+}
 ```
 
 The framework is meant to be adjusted as evidence and planning needs change. Most settings are kept in one settings file and one table of reference values, so a change can be made once and traced through to the maps. Table \@ref(tab:tuning-table) lists the settings used in this report, what else could be used, and what to watch for. Two alternatives were run through to the final maps ([Sensitivity of the zones](#sensitivity)). Others were tried while the framework was being built, and shaped the settings used here. Leaving out one stressor at a time was also run, but the results have not been examined and are not reported here. The rest are open for future sensitivity analyses. The stressor weights are in Table \@ref(tab:stressors), and the thresholds in [Zoning](#zoning).
@@ -225,18 +255,19 @@ tibble::tribble(
   gt::tab_style(gt::cell_text(weight = "bold"), gt::cells_row_groups())
 ```
 
-**Changes need an ecological reason.** A setting can always be found that gives a more convenient map, with more or less no-go area. If it is chosen for that result, the map shows the choice and not the species. The outcome is then unfair: to species whose risk is hidden, or to proponents who are restricted without cause. Three kinds of change need particular care, because they can create patterns that look ecological but are not:
+**Changes need an ecological reason.** A setting can always be found that gives a more convenient map, with more or less no-go area. If it is chosen for that result, the map shows the choice and not the species. The outcome is then unfair: to species whose risk is hidden, or to proponents who are restricted without cause. Three risks need particular care, because they can create patterns that look ecological but are not. The first two already apply to this version, so we also state how they were handled:
 
-- **Changes that turn missing data into evidence.** If a missing record is scored as "no" or "low", poorly known species look safer or more at risk than they are. Unknown values should stay unknown, or be imputed in a documented way.
-- **Changes that count the same thing twice.** Every indicator in a group, and every stressor with the same weight, has an equal say. Adding a second indicator that measures nearly the same thing gives it extra influence, and a stressor with only one indicator gives that indicator the influence of a whole stressor.
-- **Changes fitted to the expected answer.** Moving thresholds until known threatened species are rated no-go makes the result circular. It could then no longer show what the national list misses.
+- **Turning missing data into evidence.** If a missing record is scored as "no" or "low", poorly known species look safer or more at risk than they are. Many gaps in the plant traits were imputed here. The method for each trait was chosen by testing it on known values, and the missing rates and accuracy are reported ([Plant traits imputation](#plant-impute)). Traits with many gaps remain the least certain. The comparison of maps with and without imputation covers only the pressure scores, so the effect of trait imputation on the zones has not been tested.
+- **Counting the same thing twice.** `r stringr::str_to_sentence(xfun::numbers_to_words(n_reused))` traits (counting animals and plants separately) are used under more than one stressor. This is intended where the mechanisms differ: poor dispersal, for example, can matter in different ways under different stressors. It still gives the trait more influence, so the total share of each indicator is reported in Table \@ref(tab:share-exposure) and Table \@ref(tab:share-pressure). The largest total share of exposure held by a reused trait is `r top_share(reused)`, and the largest held by any trait is `r top_share(exposure_shares)`. A trait can also have a large share because it is the only one under its stressor. In pressure, no indicator is used twice, but some overlap: several describe a species' range, and two describe its protected area. Most of them are averaged in groups, which limits their influence but does not remove the overlap.
+- **Fitting the settings to the expected answer.** Moving thresholds until known threatened species are rated no-go makes the result circular. It could then no longer show what the national list misses. For this reason, both red thresholds are reported, not only the one that gives the preferred map.
 
-We suggest four rules for future tuning:
+We suggest five rules for future tuning:
 
 1. State the ecological or planning reason before looking at the new map.
 2. Change one setting at a time, and apply it to all species and to the reference species.
-3. Compare the number of species in each zone as well as the area, because area alone can hide changes ([Sensitivity of the zones](#sensitivity)).
-4. Report the result next to the main settings, including when nothing changes.
+3. Check the total share of each indicator after adding, removing or reusing one ([Share of each indicator](#app-share)).
+4. Compare the number of species in each zone as well as the area, because area alone can hide changes ([Sensitivity of the zones](#sensitivity)).
+5. Report the result next to the main settings, including when nothing changes.
 
 Where to place the thresholds is a decision about how much risk is acceptable. It belongs with planners and species experts as much as with analysts.
 
