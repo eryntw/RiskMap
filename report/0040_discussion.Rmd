@@ -184,9 +184,10 @@ stopifnot(
 )
 ```
 
-The framework is meant to be adjusted as evidence and planning needs change. Most settings are kept in one settings file and one table of reference values, so a change can be made once and traced through to the maps. Table \@ref(tab:tuning-table) lists the settings used in this report, what else could be used, and what to watch for. Two alternatives were run through to the final maps ([Sensitivity of the zones](#sensitivity)). Others were tried while the framework was being built, and shaped the settings used here. The rest are open for future sensitivity analyses. The stressor weights are in Table \@ref(tab:stressors), and the thresholds in [Zoning](#zoning).
+The framework is meant to be adjusted as evidence and planning needs change. Most settings are kept in one settings file and one table of reference values, so a change can be made once and traced through to the maps. Table \@ref(tab:tuning-table) lists the settings used in this report, what else could be used, and what to watch for. Two alternatives were run through to the final maps ([Sensitivity of the zones](#sensitivity)). Others were tried while the framework was being built, and shaped the settings used here. Leaving out one stressor at a time was also run, but the results have not been examined and are not reported here. The rest are open for future sensitivity analyses. The stressor weights are in Table \@ref(tab:stressors), and the thresholds in [Zoning](#zoning).
 
 ```{r tuning-table}
+# add a row here whenever a setting is changed or tried
 tibble::tribble(
   ~status, ~Setting, ~`Used here`, ~Alternatives, ~`What to watch for`,
 
@@ -204,7 +205,10 @@ tibble::tribble(
   "Tried during development", "IUCN threat counts", "Not scored", "Scored under pressure",
   "Well-studied species have more threats recorded, so the count partly measures attention.",
 
-  "Not tested yet", "Stressor weights", "Set by judgement", "Equal weights, or leaving out one stressor at a time",
+  "Run, results not examined yet", "Stressors included", "All scored stressors", "Leaving out one stressor at a time",
+  "Shows how much the zones rest on one stressor. It is not a reason to drop a stressor that is ecologically relevant.",
+
+  "Not tested yet", "Stressor weights", "Set by judgement", "Equal weights, or weights based on new evidence",
   "A weight applies to every species, so it needs evidence on the development, not on one species.",
   "Not tested yet", "Yellow threshold", "25%, between low and moderate", "Other positions, such as one third",
   "Also affects no-go: a species with one no-go rating becomes no-go once the other rating reaches application.",

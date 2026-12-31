@@ -110,6 +110,37 @@ plant_imputed |>
   gt::cols_align("right", columns = `Missing (%)`)
 ```
 
+## Share of each indicator {#app-share .appendix}
+
+The tables below show how much of the exposure and pressure scores each indicator holds by design. The share follows from the stressor weights and from the number of indicators averaged in each group. An indicator used under several stressors has the sum of its shares. The shares apply to a species with complete data: where a value is missing, the other indicators in the same group take over its share. They do not show how much an indicator separates species, which also depends on how its values are spread.
+
+```{r share-exposure}
+# `shares` comes from 0040_discussion.Rmd
+share_label <- function(x) paste0(formatC(x, format = "f", digits = 1), "%")
+
+shares |>
+  dplyr::filter(component == "exposure") |>
+  # stressors differ between scenarios, so list all of them
+  dplyr::mutate(`Used under` = paste(sentence_case(unique(unlist(branches))), collapse = "; "), .by = c(group, iCode)) |>
+  dplyr::mutate(max_share = max(share), .by = c(group, iCode)) |>
+  dplyr::arrange(group, dplyr::desc(max_share)) |>
+  dplyr::mutate(group = paste0(stringr::str_to_sentence(group), "s"), scenario = scenario_names[scenario], share = share_label(share)) |>
+  tidyr::pivot_wider(id_cols = c(group, Indicator, `Used under`), names_from = scenario, values_from = share, values_fill = "\u2013") |>
+  gt::gt(groupname_col = "group", caption = "Total share of the exposure score held by each trait, by development type. \u2013 = not scored") |>
+  gt::tab_style(gt::cell_text(weight = "bold"), gt::cells_row_groups())
+```
+
+```{r share-pressure}
+# pressure does not depend on the scenario
+shares |>
+  dplyr::filter(component == "status") |>
+  dplyr::mutate(Group = sentence_case(purrr::map_chr(branches, 1)),
+                group = paste0(stringr::str_to_sentence(group), "s"), share = share_label(share)) |>
+  dplyr::distinct(Group, Indicator, group, share) |>
+  tidyr::pivot_wider(names_from = group, values_from = share, values_fill = "\u2013") |>
+  gt::gt(caption = "Share of the pressure score held by each indicator")
+```
+
 ## Species list {#app-species .appendix}
 
 Table \@ref(tab:species-list) gives the scores and zone ratings of every mapped species, using the main settings (imputed scores and the 50% red threshold). The zone comes from the exposure and pressure ratings, not from the vulnerability score ([Zoning](#zone)). The shading shows which of the two drives the zone, that is, which one has the stricter rating. The scores at which each rating starts are in Table \@ref(tab:zone-thresholds).
