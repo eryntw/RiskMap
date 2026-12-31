@@ -87,4 +87,6 @@ A small range means higher pressure. A large share in South Australia also means
 
 Steps 1 to 3 run in the Pressure project. Step 4 runs in the RiskMap project (`010_coin_prep.R` and `020_coin_build.R`).
 
-**Limits.** An imputed value is typical of its category, so it can understate the pressure on a species that is worse off than its peers. A parent species usually has a larger range than its subspecies, so values taken from the parent can also understate pressure. AOO and EOO depend on survey effort, and SDMs can over- or under-predict suitable habitat.
+## Limitations {#pressure-limits}
+
+An imputed value is typical of its category, so it can understate the pressure on a species that is worse off than its peers. A parent species usually has a larger range than its subspecies, so values taken from the parent can also understate pressure. AOO and EOO depend on survey effort, and SDMs can over- or under-predict suitable habitat.

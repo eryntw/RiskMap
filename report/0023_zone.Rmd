@@ -82,9 +82,7 @@ targets::tar_read(zone_thresholds, store = here::here(tars$zone$store)) |>
                  status_Yellow = "Pressure: yellow", status_Red = "Pressure: red")
 ```
 
-**Why.** Thresholds based on the assessed species themselves, such as fixed shares of species per zone, or on their conservation status would be circular. Reference species fix the thresholds in advance and give them an ecological meaning.
-
-**Limit.** The yellow and red positions are a judgement and changing 50% to 75% threshold can lead to massive zone change.
+Reference species were adopted because they fix the thresholds in advance and give them an ecological meaning. Thresholds based on the assessed species themselves, such as fixed shares of species per zone, or on their conservation status would be circular.
 
 ## Zoning rule: symmetric risk matrix {#risk-matrix}
 
@@ -123,6 +121,11 @@ tibble::tibble(` ` = paste("Exposure:", zone_names[rownames(risk_matrix)])) |>
   gt::gt(caption = "Risk matrix that combines the exposure and pressure ratings of a species into one zone")
 ```
 
-**Why.** The matrix is symmetric: swapping the exposure and pressure ratings gives the same zone, because neither component is treated as more important. It is also more cautious than a mean, because a species is rated go only when both ratings are go. One no-go rating alone leads to application, which calls for closer assessment. No-go needs one no-go rating and at least an application rating in the other component, that is, a development that affects the species and a species that is already under pressure.
+A symmetric matrix was adopted because neither component is treated as more important: swapping the exposure and pressure ratings gives the same zone. The matrix is also more cautious than a mean, because a species is rated go only when both ratings are go. One no-go rating alone leads to application, which calls for closer assessment. No-go needs one no-go rating and at least an application rating in the other component, that is, a development that affects the species and a species that is already under pressure.
 
-**Limit.** The vulnerability and zoning maps can differ, because a species with a moderate vulnerability score can still be rated application or no-go. Symmetry is itself a judgement: a severely exposed species with little past pressure is treated the same as a heavily pressured species with little exposure. Species mapped with an MCP instead of an SDM can make the zones stricter than they need to be, because the whole polygon takes at least the zone of that species, including unsuitable habitat ([Combining scores](#combine)).
+## Limitations {#zone-limits}
+
+- **Thresholds:** the yellow and red positions are a judgement, and moving the red position from 50% to 75% can change the zones substantially ([Sensitivity of the zones](#sensitivity)).
+- **Risk matrix:** symmetry is itself a judgement. A severely exposed species with little past pressure is treated the same as a heavily pressured species with little exposure.
+- **Comparison with the vulnerability map:** the two maps can differ, because a species with a moderate vulnerability score can still be rated application or no-go.
+- **Distribution maps:** species mapped with an MCP instead of an SDM can make the zones stricter than they need to be, because the whole polygon takes at least the zone of that species, including unsuitable habitat ([Combining scores](#combine)).

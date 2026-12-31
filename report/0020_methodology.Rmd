@@ -77,14 +77,6 @@ ggplot2::ggplot() +
                  panel.grid = ggplot2::element_line(colour = "grey90", linewidth = 0.2))
 ```
 
-## General limitations {#general-limits}
-
-- **Exposure:** traits are proxies for how a species responds, and the links between traits and stressors are assumed to hold in semi-arid South Australia without local validation. Stressors are treated as independent, so combined effects may be under- or overstated.
-- **Pressure:** conservation status and records are more complete for well-studied groups, such as birds, than for plants. Population genetics and past habitat fragmentation are not captured.
-- **Both:** the relative importance of indicators is a judgement, and vulnerability may be understated for species with little data (see [Imputation](#pressure-workflow)).
-
-The scores support regional planning and do not replace site assessment.
-
 ## Combining scores {#combine}
 
 Within each component, indicator scores were combined with a `weighted arithmetic mean`, first into groups or stressors and then into one exposure score and one pressure score.
@@ -93,9 +85,7 @@ The vulnerability score is the arithmetic mean of exposure and pressure, from `r
 
 Where a species is predicted to occur comes from its species distribution model (SDM) [@sdm_report]. Where no SDM was available, a minimum convex polygon (MCP), the smallest convex polygon around the species' records, was used instead, and the species was treated as present everywhere inside it. The vulnerability and zoning maps use the same distributions.
 
-**Why.** The mean ranks species on a continuous scale and is easy to interpret. It is fully compensatory: every indicator contributes in proportion to its weight, so one low score does not pull the composite down sharply, as it would with a geometric mean. Missing values are not counted as zero.
-
-**Limit.** A low score can also cancel out a high one, so one severe stressor can be hidden behind several mild ones. Giving exposure and pressure equal influence is also a judgement.
+The arithmetic mean was adopted because it ranks species on a continuous scale and is easy to interpret. It is fully compensatory: every indicator contributes in proportion to its weight, so one low score does not pull the composite down sharply, as it would with a geometric mean. Missing values are not counted as zero.
 
 ## Concept of zoning {#zoning-concept}
 
@@ -108,3 +98,12 @@ The vulnerability score ranks species, but it does not say what level is accepta
 3. **Map.** For each development type, each location takes the strictest zone among the species predicted to occur there.
 
 The thresholds and the risk matrix are described in [Zoning](#zone).
+
+## General limitations {#general-limits}
+
+- **Exposure:** traits are proxies for how a species responds, and the links between traits and stressors are assumed to hold in semi-arid South Australia without local validation. Stressors are treated as independent, so combined effects may be under- or overstated.
+- **Pressure:** conservation status and records are more complete for well-studied groups, such as birds, than for plants. Population genetics and past habitat fragmentation are not captured.
+- **Both:** the relative importance of indicators is a judgement, and vulnerability may be understated for species with little data (see [Imputation](#pressure-workflow)).
+- **Combining scores:** with a mean, a low score can cancel out a high one, so one severe stressor can be hidden behind several mild ones. Giving exposure and pressure equal influence is also a judgement.
+
+Further limitations are given at the end of each chapter ([Exposure](#exposure-limits), [Pressure](#pressure-limits), [Zoning](#zone-limits)). The scores support regional planning and do not replace site assessment.

@@ -238,4 +238,6 @@ Some traits coded by hand were found with AI-assisted searches. These values wer
 
 Steps 1 to 4 run in the Exposure project, separately for animals and plants. Step 5 runs in the RiskMap project (`010_coin_prep.R` and `020_coin_build.R`).
 
-**Limits.** Some traits are indirect measures of the mechanism, and many class boundaries rest on convention or expert judgement. Data gaps are uneven: semi-arid plants are under-represented in AusTraits, and leaf mass per area, infrequent recruitment and resprouting were missing for more than half of the plants before imputation. Imputed values are less certain for traits with this many gaps (Table \@ref(tab:missing-plant)).
+## Limitations {#exposure-limits}
+
+Some traits are indirect measures of the mechanism, and many class boundaries rest on convention or expert judgement. Data gaps are uneven: semi-arid plants are under-represented in AusTraits, and leaf mass per area, infrequent recruitment and resprouting were missing for more than half of the plants before imputation. Imputed values are less certain for traits with this many gaps (Table \@ref(tab:missing-plant)).
